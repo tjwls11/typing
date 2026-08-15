@@ -1,0 +1,883 @@
+import React from 'react'
+import { createRoot } from 'react-dom/client'
+import { AnimatePresence, motion } from 'framer-motion'
+import { disassemble } from 'es-hangul'
+import { PROVINCES, MUNICIPALITIES, MAP_BOX, project } from './mapPaths'
+import { supabase } from './lib/supabase'
+import './style.css'
+import './motion.css'
+
+type Screen = 'attract' | 'mode' | 'login' | 'play' | 'result' | 'ranking'
+type Format = 'complete' | 'timeattack'
+type Player = { school: string; name: string }
+type Item = { name: string; xy: [number, number]; card: string }
+type School = Item & {
+  city: string
+  lat: number
+  lng: number
+}
+type Rank = {
+  name: string
+  school: string
+  cpm: number
+  time: number
+  grade: string
+  mode: Format
+  date: string
+}
+const names =
+  `가천대학교(글로벌)|가톨릭대학교(성심)|강남대학교|경기대학교(수원)|경북대학교|경상국립대학교|경성대학교|경희대학교(국제/서울)|계명대학교|고려대학교(세종)|고려대학교(안암)|공주대학교(천안)|광운대학교|국립금오공과대학교|국립순천대학교|국립창원대학교|국민대학교|단국대학교(죽전)|대구대학교|덕성여자대학교|동국대학교|동덕여자대학교|동아대학교|명지대학교(인문)|명지대학교(자연)|백석대학교|삼육대학교|상명대학교(서울)|상명대학교(천안)|서강대학교|서경대학교|서울과학기술대학교|서울대학교|서울여자대학교|서울예술대학교|서일대학교|선문대학교|성결대학교|성공회대학교|성균관대학교(인문/자연)|성신여자대학교|세종대학교|수원대학교|숙명여자대학교|순천향대학교|숭실대학교|신한대학교|연세대학교(미래)|연세대학교(서울)|연암공과대학교|영남대학교|을지대학교(성남)|이화여자대학교|인천대학교|인하대학교|전북대학교|제주대학교|중부대학교(고양)|중앙대학교|차의과학대학교|청주대학교|충남대학교|충북대학교|태재대학교|평택대학교|한국공학대학교|한국교통대학교(충주)|한국기술교육대학교|한국외국어대학교(글로벌)|한국외국어대학교(서울)|한국항공대학교|한남대학교|한동대학교|한림대학교|한밭대학교|한서대학교(서산)|한성대학교|한양대학교 ERICA|호서대학교(아산/천안)|홍익대학교(서울)`.split(
+    '|',
+  )
+const regions: Record<string, [number, number, string]> = {
+  '가천대학교(글로벌)': [37.451, 127.129, '성남'],
+  '가톨릭대학교(성심)': [37.4868, 126.8014, '부천'],
+  강남대학교: [37.276, 127.132, '용인'],
+  '경기대학교(수원)': [37.3, 127.036, '수원'],
+  경북대학교: [35.89, 128.611, '대구'],
+  경상국립대학교: [35.154, 128.098, '진주'],
+  경성대학교: [35.14, 129.098, '부산'],
+  '경희대학교(국제/서울)': [37.2432, 127.0818, '용인/서울'],
+  계명대학교: [35.854, 128.489, '대구'],
+  '고려대학교(세종)': [36.61, 127.287, '세종'],
+  '고려대학교(안암)': [37.589, 127.032, '서울'],
+  '공주대학교(천안)': [36.85, 127.15, '천안'],
+  국립금오공과대학교: [36.145, 128.393, '구미'],
+  국립순천대학교: [34.969, 127.48, '순천'],
+  국립창원대학교: [35.245, 128.692, '창원'],
+  '단국대학교(죽전)': [37.321, 127.126, '용인'],
+  대구대학교: [35.9, 128.849, '경산'],
+  동아대학교: [35.116, 128.968, '부산'],
+  '명지대학교(자연)': [37.222, 127.188, '용인'],
+  백석대학교: [36.84, 127.184, '천안'],
+  '상명대학교(천안)': [36.833, 127.179, '천안'],
+  선문대학교: [36.8, 127.074, '아산'],
+  '성균관대학교(인문/자연)': [37.294, 126.975, '서울/수원'],
+  수원대학교: [37.209, 126.976, '화성'],
+  순천향대학교: [36.769, 126.931, '아산'],
+  신한대학교: [37.71, 127.047, '의정부'],
+  '연세대학교(미래)': [37.281, 127.902, '원주'],
+  연암공과대학교: [35.165, 128.1, '진주'],
+  영남대학교: [35.833, 128.758, '경산'],
+  '을지대학교(성남)': [37.461, 127.166, '성남'],
+  인천대학교: [37.375, 126.633, '인천'],
+  인하대학교: [37.45, 126.654, '인천'],
+  전북대학교: [35.846, 127.129, '전주'],
+  제주대학교: [33.456, 126.562, '제주'],
+  '중부대학교(고양)': [37.713, 126.891, '고양'],
+  차의과학대학교: [37.848, 127.161, '포천'],
+  청주대학교: [36.655, 127.497, '청주'],
+  충남대학교: [36.369, 127.345, '대전'],
+  충북대학교: [36.628, 127.457, '청주'],
+  평택대학교: [36.995, 127.089, '평택'],
+  한국공학대학교: [37.34, 126.733, '시흥'],
+  '한국교통대학교(충주)': [36.97, 127.872, '충주'],
+  한국기술교육대학교: [36.764, 127.281, '천안'],
+  '한국외국어대학교(글로벌)': [37.338, 127.268, '용인'],
+  한국항공대학교: [37.601, 126.865, '고양'],
+  한남대학교: [36.354, 127.421, '대전'],
+  한동대학교: [36.103, 129.389, '포항'],
+  한림대학교: [37.886, 127.737, '춘천'],
+  한밭대학교: [36.351, 127.301, '대전'],
+  '한서대학교(서산)': [36.691, 126.585, '서산'],
+  '한양대학교 ERICA': [37.297, 126.836, '안산'],
+  '호서대학교(아산/천안)': [36.735, 127.075, '아산/천안'],
+  /* 아래는 서울·수도권 캠퍼스 좌표. 전부 같은 좌표면 지도가 안 움직여서 캠퍼스 위치로 넣었습니다.
+    대략적인 위치라 정확도가 중요하면 한 번 확인해 주세요. */
+  광운대학교: [37.6194, 127.0595, '서울 노원'],
+  국민대학교: [37.6109, 126.9967, '서울 성북'],
+  덕성여자대학교: [37.6528, 127.0164, '서울 도봉'],
+  동국대학교: [37.5583, 127.0, '서울 중구'],
+  동덕여자대학교: [37.6065, 127.0417, '서울 성북'],
+  '명지대학교(인문)': [37.58, 126.9226, '서울 서대문'],
+  삼육대학교: [37.6432, 127.1055, '서울 노원'],
+  '상명대학교(서울)': [37.6027, 126.955, '서울 종로'],
+  서강대학교: [37.551, 126.941, '서울 마포'],
+  서경대학교: [37.6151, 127.013, '서울 성북'],
+  서울과학기술대학교: [37.6318, 127.0776, '서울 노원'],
+  서울대학교: [37.4599, 126.9519, '서울 관악'],
+  서울여자대학교: [37.6284, 127.0906, '서울 노원'],
+  서울예술대학교: [37.3105, 126.8386, '안산'],
+  서일대학교: [37.5946, 127.0937, '서울 중랑'],
+  성결대학교: [37.3818, 126.927, '안양'],
+  성공회대학교: [37.4874, 126.8253, '서울 구로'],
+  성신여자대학교: [37.5919, 127.0223, '서울 성북'],
+  세종대학교: [37.5502, 127.0739, '서울 광진'],
+  숙명여자대학교: [37.5463, 126.9648, '서울 용산'],
+  숭실대학교: [37.4963, 126.9574, '서울 동작'],
+  '연세대학교(서울)': [37.5665, 126.9388, '서울 서대문'],
+  이화여자대학교: [37.562, 126.9469, '서울 서대문'],
+  중앙대학교: [37.5049, 126.9566, '서울 동작'],
+  태재대학교: [37.5729, 126.9794, '서울 종로'],
+  '한국외국어대학교(서울)': [37.5975, 127.058, '서울 동대문'],
+  한성대학교: [37.5823, 127.01, '서울 성북'],
+  '홍익대학교(서울)': [37.551, 126.925, '서울 마포'],
+}
+const fallback: [number, number, string] = [37.5665, 126.978, '서울']
+
+/* 카드 이미지 — 대학별 캐릭터 카드는 public/assets/characters/ 안에 위 names 순서대로
+   01.png ~ 80.png 로 넣으면 된다(사이트에서 학교별로 받은 카드를 번호에 맞춰 저장).
+   해당 번호 파일이 아직 없으면 아래 동백꽃 더미 카드로 폴백한다(img onError). */
+const CARD = '/assets/card-dongbaek.png'
+const cardByName: Record<string, string> = Object.fromEntries(
+  names.map((name, i) => [
+    name,
+    `/assets/characters/${String(i + 1).padStart(2, '0')}.png`,
+  ]),
+)
+const cardOf = (name: string) => cardByName[name] || CARD
+
+/* 서울대에서 출발해 매번 가장 가까운 대학으로 이동하고(최근접 이웃), 제주대에서 끝나는 루트.
+   제주는 섬이라 중간에 끼면 동선이 튀므로 후보에서 빼두고 맨 끝에 붙인다. */
+const buildRoute = (list: School[]): School[] => {
+  const start = list.find((s) => s.name === '서울대학교') || list[0]
+  const last = list.find((s) => s.name === '제주대학교')
+  const pool = list.filter((s) => s !== start && s !== last)
+  const route = [start]
+  let cur = start
+  while (pool.length) {
+    let bi = 0,
+      bd = Infinity
+    pool.forEach((s, i) => {
+      const d = Math.hypot(s.xy[0] - cur.xy[0], s.xy[1] - cur.xy[1])
+      if (d < bd) {
+        bd = d
+        bi = i
+      }
+    })
+    cur = pool.splice(bi, 1)[0]
+    route.push(cur)
+  }
+  if (last) route.push(last)
+  /* 최근접 이웃만 쓰면 끝에 남은 학교들 때문에 400km씩 되돌아가는 구간이 생긴다.
+    2-opt로 교차하는 구간만 뒤집어 펴 준다(출발 서울대·도착 제주대는 고정). 1873km → 1570km */
+  const dist = (a: School, b: School) =>
+    Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1])
+  for (let pass = 0; pass < 60; pass++) {
+    let improved = false
+    for (let i = 1; i < route.length - 2; i++)
+      for (let j = i + 1; j < route.length - 1; j++) {
+        if (
+          dist(route[i - 1], route[j]) + dist(route[i], route[j + 1]) <
+          dist(route[i - 1], route[i]) + dist(route[j], route[j + 1]) - 1e-9
+        ) {
+          route.splice(i, j - i + 1, ...route.slice(i, j + 1).reverse())
+          improved = true
+        }
+      }
+    if (!improved) break
+  }
+  return route
+}
+/* 로그인한 학교명이 80개 목록에 있으면 그 학교를 1번으로 오도록 순서를 통째로 돌린다.
+   (예: 순서가 …제주대→서울대→강남대…였다면 "서울대"로 로그인 시 서울대→강남대→…→제주대) */
+const rotateFrom = (list: School[], name: string): School[] => {
+  const idx = list.findIndex((s) => s.name === name)
+  return idx > 0 ? [...list.slice(idx), ...list.slice(0, idx)] : list
+}
+const schools: School[] = buildRoute(
+  names.map((name) => {
+    const [lat, lng, city] = regions[name] || fallback
+    return { name, city, lat, lng, xy: project(lat, lng), card: cardOf(name) }
+  }),
+)
+
+/* 타건 수 = 두벌식 키보드로 실제 눌러야 하는 키 개수.
+   es-hangul의 disassemble이 겹받침(ㅄ→ㅂㅅ)·겹모음(ㅘ→ㅗㅏ)까지 쪼개주므로 그 길이가 곧 타수다.
+   (쌍자음 ㄲ은 Shift+ㄱ이라 1타로 센다 — 한컴 타자연습과 같은 기준) */
+const strokesOf = (s: string) => [...disassemble(s)]
+
+/* ── 등급표 ──────────────────────────────────────────────
+   컷(min = 최소 타수) · 상품 수량(stock) · 멘트(line)를 여기서만 고치면 됩니다. 멘트는 임시안. */
+const grades = [
+  {
+    key: 'legendary',
+    ko: '레전더리',
+    en: 'LEGENDARY',
+    min: 600,
+    stock: 15,
+    line: '자판이 항복을 선언했습니다. 손가락 보험은 드셨나요?',
+  },
+  {
+    key: 'epic',
+    ko: '에픽',
+    en: 'EPIC',
+    min: 500,
+    stock: 25,
+    line: '타이핑실력 브라키오사우르스가 울고감. 엉엉',
+  },
+  {
+    key: 'rare',
+    ko: '레어',
+    en: 'RARE',
+    min: 300,
+    stock: 50,
+    line: '오, 좀 치는데요? 키보드가 뜨끈해졌습니다.',
+  },
+  {
+    key: 'normal',
+    ko: '노말',
+    en: 'NORMAL',
+    min: 0,
+    stock: 30,
+    line: '손가락이 아직 잠에서 덜 깼나 봐요. 한 판 더?',
+  },
+]
+const gradeOf = (cpm: number) =>
+  grades.find((g) => cpm >= g.min) || grades[grades.length - 1]
+
+const PER_PAGE = 10,
+  PAGES = 3
+const fetchRanks = async (): Promise<Rank[]> => {
+  const { data, error } = await supabase
+    .from('typing_records')
+    .select('player_name,school_name,cpm,time_seconds,grade,mode,created_at')
+    .order('cpm', { ascending: false })
+    .order('created_at', { ascending: true })
+    .limit(PER_PAGE * PAGES)
+  if (error) throw error
+  return (data ?? []).map((row) => ({
+    name: row.player_name,
+    school: row.school_name,
+    cpm: row.cpm,
+    time: Number(row.time_seconds),
+    grade: row.grade,
+    mode: (row.mode ?? 'complete') as Format,
+    date: new Date(row.created_at).toLocaleDateString('ko-KR'),
+  }))
+}
+
+function Header({
+  player,
+  onHome,
+}: {
+  player: Player | null
+  onHome: () => void
+}) {
+  return (
+    <header>
+      <button
+        type="button"
+        className="homeButton"
+        onClick={onHome}
+        aria-label="홈 화면으로 이동"
+      >
+        <img className="logo" src="/assets/likelion-symbol.png" alt="" />
+        <span className="brand">LIKELION</span>
+      </button>
+      {player && (
+        <span className="player">
+          {player.school} / {player.name}
+        </span>
+      )}
+    </header>
+  )
+}
+
+/* 03 화면 배경 지도. 카드(823~1097, 116~526)와 명판·speedBox가 없는 왼쪽 여백에
+   현재 위치(FOCUS)를 잡아서, 카드는 그대로 두고도 핀 주변 지도 맥락이 넓게 보이게 했다.
+   Z를 올리면 더 확대돼서 학교 사이 이동이 크게 보인다. */
+const Z = 6,
+  FOCUS_X = 480,
+  FOCUS_Y = 380
+const Basemap = React.memo(function Basemap() {
+  return (
+    <>
+      <g className="muni">
+        {MUNICIPALITIES.map((d, i) => (
+          <path key={i} d={d} vectorEffect="non-scaling-stroke" />
+        ))}
+      </g>
+      <g className="prov">
+        {PROVINCES.map((d, i) => (
+          <path key={i} d={d} vectorEffect="non-scaling-stroke" />
+        ))}
+      </g>
+    </>
+  )
+})
+function LiveMap({ items, index }: { items: Item[]; index: number }) {
+  const i = index % items.length
+  const [cx, cy] = items[i].xy
+  const all = items.map((s) => s.xy.join(',')).join(' ')
+  const done = items
+    .slice(0, i + 1)
+    .map((s) => s.xy.join(','))
+    .join(' ')
+  return (
+    <div className="mapStage">
+      <motion.svg
+        className="mapCanvas"
+        width={MAP_BOX.w * Z}
+        height={MAP_BOX.h * Z}
+        viewBox={`${MAP_BOX.x} ${MAP_BOX.y} ${MAP_BOX.w} ${MAP_BOX.h}`}
+        initial={false}
+        animate={{
+          x: FOCUS_X - (cx - MAP_BOX.x) * Z,
+          y: FOCUS_Y - (cy - MAP_BOX.y) * Z,
+        }}
+        transition={{ duration: 1.05, ease: [0.34, 1.56, 0.64, 1] }}
+      >
+        <Basemap />
+        <polyline
+          className="routeAll"
+          points={all}
+          vectorEffect="non-scaling-stroke"
+        />
+        <polyline
+          className="routeDone"
+          points={done}
+          vectorEffect="non-scaling-stroke"
+        />
+        <circle cx={cx} cy={cy} r={3} className="nowPulse" />
+        {items.map((s, idx) => (
+          <circle
+            key={s.name + idx}
+            cx={s.xy[0]}
+            cy={s.xy[1]}
+            r={idx === i ? 2.2 : 0.9}
+            className={idx < i ? 'dot done' : idx === i ? 'dot now' : 'dot'}
+          />
+        ))}
+      </motion.svg>
+    </div>
+  )
+}
+
+/* 조합 중인 글자 판정: "며"는 "명"의 자모 앞부분이므로 오타가 아니다 */
+const isComposingPrefix = (part: string, whole: string) => {
+  const a = strokesOf(part),
+    b = strokesOf(whole)
+  return a.length <= b.length && a.every((x, i) => x === b[i])
+}
+
+/* 이전 / 현재 / 다음 대학 네임플레이트.
+   현재 플레이트는 일반 타자게임처럼 "친 글자는 친 그대로" 보여주고(오타는 빨강),
+   아직 안 친 부분만 회색으로 남긴다. 이름이 길면 글자 크기를 줄여 한 줄에 맞춘다. */
+function Plate({
+  variant,
+  items,
+  index,
+  wrap = false,
+  typed = '',
+}: {
+  variant: 'prev' | 'current' | 'next'
+  items: Item[]
+  index: number
+  wrap?: boolean
+  typed?: string
+}) {
+  const inRange = index >= 0 && index < items.length
+  const item = inRange
+    ? items[index]
+    : wrap
+      ? items[((index % items.length) + items.length) % items.length]
+      : undefined
+  if (!item) return null
+  const chars = [...item.name]
+  const tchars = variant === 'current' ? [...typed] : []
+  const cells = tchars
+    .map((c, i) => {
+      const t = chars[i]
+      const ok =
+        t !== undefined &&
+        (c === t || (i === tchars.length - 1 && isComposingPrefix(c, t)))
+      return { ch: c, cls: ok ? 'filled' : 'wrong' }
+    })
+    .concat(chars.slice(tchars.length).map((c) => ({ ch: c, cls: '' })))
+  const width = variant === 'current' ? 600 : 566
+  const size = Math.max(
+    26,
+    Math.min(
+      61,
+      Math.floor((width - 160) / Math.max(chars.length, cells.length)) + 3,
+    ),
+  )
+  return (
+    <div className={'plate ' + variant}>
+      <b>{String((inRange ? index : 0) + 1).padStart(2, '0')}</b>
+      <div
+        className="plateName"
+        style={{ fontSize: size, lineHeight: `${Math.round(size * 1.25)}px` }}
+      >
+        {variant === 'current'
+          ? cells.map((x, i) => (
+              <span key={i} className={x.cls}>
+                {x.ch}
+              </span>
+            ))
+          : item.name}
+      </div>
+    </div>
+  )
+}
+
+function App() {
+  const [screen, setScreen] = React.useState<Screen>('attract'),
+    [station, setStation] = React.useState(0),
+    [typed, setTyped] = React.useState(''),
+    [player, setPlayer] = React.useState<Player>({ school: '', name: '' }),
+    [signedInPlayer, setSignedInPlayer] = React.useState<Player | null>(null),
+    [started, setStarted] = React.useState(Date.now()),
+    [elapsed, setElapsed] = React.useState(0),
+    [composing, setComposing] = React.useState(false),
+    [scale, setScale] = React.useState(() =>
+      Math.min(innerWidth / 1920, innerHeight / 1080),
+    ),
+    [ranks, setRanks] = React.useState<Rank[]>([]),
+    [result, setResult] = React.useState({ cpm: 0, time: 0 }),
+    [page, setPage] = React.useState(0),
+    [format, setFormat] = React.useState<Format>('complete'),
+    [schoolOpen, setSchoolOpen] = React.useState(false),
+    [order, setOrder] = React.useState<School[]>(schools)
+  const input = React.useRef<HTMLInputElement>(null),
+    finishing = React.useRef(false),
+    completedStrokes = React.useRef(0)
+  const schoolQuery = player.school.trim()
+  const schoolMatches = schoolQuery
+    ? schools.filter((s) => s.name.includes(schoolQuery)).slice(0, 8)
+    : []
+  const target = order[station % order.length]
+  const go = (s: Screen) => {
+    setScreen(s)
+    setTyped('')
+    if (s === 'ranking') setPage(0)
+  }
+  const begin = () => {
+    if (!player.school.trim() || !player.name.trim()) return
+    const nextPlayer = {
+      school: player.school.trim(),
+      name: player.name.trim(),
+    }
+    setPlayer(nextPlayer)
+    setSignedInPlayer(nextPlayer)
+    setOrder(
+      format === 'timeattack'
+        ? rotateFrom(schools, nextPlayer.school)
+        : schools,
+    )
+    setStation(0)
+    setElapsed(0)
+    completedStrokes.current = 0
+    finishing.current = false
+    setStarted(Date.now())
+    go('play')
+  }
+  React.useEffect(() => {
+    const resize = () =>
+      setScale(Math.min(innerWidth / 1920, innerHeight / 1080))
+    addEventListener('resize', resize)
+    return () => removeEventListener('resize', resize)
+  }, [])
+  React.useEffect(() => {
+    if (screen !== 'play') return
+    input.current?.focus()
+    const timer = setInterval(() => {
+      const secs = (Date.now() - started) / 1000
+      setElapsed(secs)
+      if (format === 'timeattack' && secs >= 60) void finish()
+    }, 100)
+    return () => clearInterval(timer)
+  }, [screen, started, format])
+  /* input은 언컨트롤드다(리렌더가 한글 조합을 끊지 않도록). 학교가 바뀌면 직접 비운다 */
+  React.useEffect(() => {
+    if (input.current) input.current.value = ''
+  }, [station, screen])
+  React.useEffect(() => {
+    if (screen === 'attract') return
+    const idle = setTimeout(() => go('attract'), 20000)
+    return () => clearTimeout(idle)
+  }, [screen, typed, station, player])
+  React.useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        go('attract')
+        return
+      }
+      if (screen === 'attract' && e.key === 'Enter') go('mode')
+      else if (screen === 'mode' && e.key === 'Enter') go('login')
+      else if (screen === 'result' && e.key === 'Enter') go('ranking')
+    }
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  }, [screen])
+  React.useEffect(() => {
+    if (screen !== 'ranking') return
+    void fetchRanks()
+      .then(setRanks)
+      .catch((error) => console.error('랭킹 조회 실패:', error))
+  }, [screen])
+  const finish = async () => {
+    if (finishing.current) return
+    finishing.current = true
+    const time = Math.round((Date.now() - started) / 10) / 100
+    const cpm = Math.round(completedStrokes.current / (time / 60))
+    setResult({ cpm, time })
+    go('result')
+    const { error } = await supabase.from('typing_records').insert({
+      player_name: player.name.trim(),
+      school_name: player.school.trim(),
+      cpm,
+      time_seconds: time,
+      grade: gradeOf(cpm).key,
+      mode: format,
+    })
+    if (error) {
+      console.error('타자 기록 저장 실패:', error)
+      return
+    }
+    try {
+      setRanks(await fetchRanks())
+    } catch (error) {
+      console.error('랭킹 조회 실패:', error)
+    }
+  }
+  const submit = (value: string, force = false) => {
+    if ((!composing || force) && value === target.name) {
+      if (input.current) input.current.value = ''
+      setTyped('')
+      completedStrokes.current += strokesOf(target.name).length
+      const isLast = format === 'complete' && station === order.length - 1
+      if (isLast) void finish()
+      else setStation((v) => v + 1)
+      return
+    }
+    setTyped(value)
+  }
+  const liveCpm =
+    elapsed > 1
+      ? Math.round(
+          (completedStrokes.current + strokesOf(typed).length) /
+            (elapsed / 60),
+        )
+      : 0
+  const remaining = Math.max(0, Math.ceil(60 - elapsed))
+  const grade = gradeOf(result.cpm)
+  const paged = ranks.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE)
+  return (
+    <main style={{ transform: `translate(-50%,-50%) scale(${scale})` }}>
+      <Header player={signedInPlayer} onHome={() => go('attract')} />
+      <AnimatePresence mode="wait">
+        {screen === 'attract' && (
+          <motion.section
+            className="attract"
+            key="a"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <h1>
+              난 감정 없는 사이코라 그런가...
+              <br />
+              <span>남들 오타 내는 거 보면 재밌음</span>
+            </h1>
+            <button className="cta start" onClick={() => go('mode')}>
+              게임시작<kbd>↵</kbd>
+            </button>
+            <button className="cta rank" onClick={() => go('ranking')}>
+              순위보러 가기<kbd>↵</kbd>
+            </button>
+            <img className="heroSymbol" src="/assets/hero-symbol.png" alt="" />
+          </motion.section>
+        )}
+
+        {screen === 'mode' && (
+          <motion.section
+            className="mode"
+            key="m"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
+            <h2>모드 선택</h2>
+            <div className="modeGroup">
+              <span className="groupLabel">형식</span>
+              <div className="modeOptions">
+                <button
+                  className={'modeBtn ' + (format === 'complete' ? 'on' : '')}
+                  onClick={() => setFormat('complete')}
+                >
+                  완주형
+                </button>
+                <button
+                  className={
+                    'modeBtn ' + (format === 'timeattack' ? 'on' : '')
+                  }
+                  onClick={() => setFormat('timeattack')}
+                >
+                  시간제 (1분)
+                </button>
+              </div>
+            </div>
+            <button className="modeCta" onClick={() => go('login')}>
+              다음<kbd>↵</kbd>
+            </button>
+          </motion.section>
+        )}
+
+        {screen === 'login' && (
+          <motion.section
+            className="login"
+            key="l"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                begin()
+              }}
+            >
+              <div className="fields">
+                <label>
+                  <span className="labelRow">
+                    <b>학교명</b>
+                    <small>SCHOOL</small>
+                  </span>
+                  <div className="schoolCombo">
+                    <input
+                      autoFocus
+                      value={player.school}
+                      onChange={(e) => {
+                        setPlayer({ ...player, school: e.target.value })
+                        setSchoolOpen(true)
+                      }}
+                      onFocus={() => setSchoolOpen(true)}
+                      onBlur={() =>
+                        setTimeout(() => setSchoolOpen(false), 150)
+                      }
+                      placeholder="학교명을 입력하거나 검색하세요"
+                      maxLength={30}
+                    />
+                    {schoolOpen && schoolMatches.length > 0 && (
+                      <ul className="schoolSuggest">
+                        {schoolMatches.map((s) => (
+                          <li
+                            key={s.name}
+                            onMouseDown={() => {
+                              setPlayer((p) => ({ ...p, school: s.name }))
+                              setSchoolOpen(false)
+                            }}
+                          >
+                            {s.name}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </label>
+                <label>
+                  <span className="labelRow">
+                    <b>이름</b>
+                    <small>NAME</small>
+                  </span>
+                  <input
+                    value={player.name}
+                    onChange={(e) =>
+                      setPlayer({ ...player, name: e.target.value })
+                    }
+                    placeholder="김어흥"
+                    maxLength={12}
+                  />
+                </label>
+              </div>
+              <button disabled={!player.school.trim() || !player.name.trim()}>
+                게임시작<kbd>↵</kbd>
+              </button>
+            </form>
+          </motion.section>
+        )}
+
+        {screen === 'play' && (
+          <motion.section
+            className="play"
+            key="p"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
+            <LiveMap items={order} index={station} />
+            <img
+              key={station}
+              className="playCard"
+              src={target.card}
+              alt={`${target.name} 카드`}
+              onError={(e) => {
+                e.currentTarget.onerror = null
+                e.currentTarget.src = CARD
+              }}
+            />
+            <div className="speedBox">
+              <b>
+                {liveCpm}
+                <i>타/분</i>
+              </b>
+              <small>
+                {format === 'timeattack'
+                  ? `남은시간 ${remaining}s`
+                  : `${String(station + 1).padStart(2, '0')} / ${order.length}`}{' '}
+                · {elapsed.toFixed(1)}s
+              </small>
+            </div>
+            <Plate
+              variant="prev"
+              items={order}
+              index={station - 1}
+              wrap={format === 'timeattack'}
+            />
+            <Plate
+              variant="current"
+              items={order}
+              index={station}
+              typed={typed}
+              wrap
+            />
+            <Plate
+              variant="next"
+              items={order}
+              index={station + 1}
+              wrap={format === 'timeattack'}
+            />
+            <input
+              ref={input}
+              className="hiddenInput"
+              defaultValue=""
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={(e) => {
+                setComposing(false)
+                submit(e.currentTarget.value, true)
+              }}
+              onChange={(e) => submit(e.target.value)}
+              onKeyDown={(e) => {
+                if (composing) return
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  submit(e.currentTarget.value, true)
+                } else if (e.key === ' ' && e.currentTarget.value === target.name) {
+                  e.preventDefault()
+                  submit(e.currentTarget.value, true)
+                }
+              }}
+              onBlur={(e) => e.currentTarget.focus()}
+              autoFocus
+            />
+          </motion.section>
+        )}
+
+        {screen === 'result' && (
+          <motion.section
+            className="result"
+            key="r"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
+            <h2>{player.name}님, 완주했어요!</h2>
+            <div className={'gradeBadge ' + grade.key}>
+              <span>{grade.en}</span>
+              <b>{grade.ko}</b>
+            </div>
+            <p className="gradeLine">{grade.line}</p>
+            <div className="bigResult">
+              <span>TYPING SPEED</span>
+              <b>
+                {result.cpm}
+                <i> 타</i>
+              </b>
+            </div>
+            <div className="stats">
+              <div>
+                <small>PLAYER</small>
+                <b>{player.name}</b>
+              </div>
+              <div>
+                <small>SCHOOL</small>
+                <b>{player.school}</b>
+              </div>
+              <div>
+                <small>MODE</small>
+                <b>{format === 'timeattack' ? '시간제' : '완주형'}</b>
+              </div>
+            </div>
+            <button className="cta finishCta" onClick={() => go('ranking')}>
+              순위표 확인하기<kbd>↵</kbd>
+            </button>
+          </motion.section>
+        )}
+
+        {screen === 'ranking' && (
+          <motion.section
+            className="ranking"
+            key="k"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
+            <div className="rankingInner">
+              <h2>명예의 전당</h2>
+              <button
+                className="backBtn"
+                onClick={() => go(player.name ? 'mode' : 'attract')}
+              >
+                ← 다시하기
+              </button>
+              <div className="podium p2">
+                <b>2</b>
+              </div>
+              <div className="podium p1">
+                <b>1</b>
+              </div>
+              <div className="podium p3">
+                <b>3</b>
+              </div>
+              <img className="trophy" src="/assets/trophy.png" alt="" />
+              <div className="rankHead">
+                <span className="c1">RANK</span>
+                <span className="c2">PLAYER</span>
+                <span className="c3">SCHOOL</span>
+                <span className="c4">RECORD</span>
+                <span className="c5">DATE</span>
+              </div>
+              {paged.length ? (
+                paged.map((r, i) => (
+                  <div
+                    className={
+                      'rankRow ' +
+                      (r.name === player.name && r.school === player.school
+                        ? 'mine'
+                        : '')
+                    }
+                    style={{ top: 814 + i * 68 }}
+                    key={`${r.name}-${r.cpm}-${i}`}
+                  >
+                    <span className="c1">
+                      {String(page * PER_PAGE + i + 1).padStart(2, '0')}
+                    </span>
+                    <span className="c2">{r.name}</span>
+                    <span className="c3">{r.school}</span>
+                    <span className="c4">{r.cpm}타</span>
+                    <span className="c5">{r.date}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="emptyRank">
+                  아직 기록이 없습니다.
+                  <br />
+                  <b>첫 번째 완주자가 되어보세요!</b>
+                </div>
+              )}
+              <div className="pager">
+                {Array.from({ length: PAGES }, (_, i) => (
+                  <button
+                    key={i}
+                    className={i === page ? 'on' : ''}
+                    onClick={() => setPage(i)}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </motion.section>
+        )}
+      </AnimatePresence>
+    </main>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)

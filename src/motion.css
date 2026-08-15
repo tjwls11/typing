@@ -1,0 +1,43 @@
+/* ── 03 타이핑 게임 화면 (Figma: 03 타이핑게임) ─────────────────────
+   좌표는 1920×1080 캔버스 기준. section이 헤더(78px) 아래에서 시작하므로
+   피그마 top 값에서 78을 뺀 값을 사용한다. */
+.play{bottom:0;background:#e8e1d7;overflow:hidden;padding:0}
+
+/* 움직이는 실제 지도 (시도 17 · 시군구 251, southkorea-maps GeoJSON에서 생성) */
+.mapStage{position:absolute;inset:0;overflow:hidden;background:#dcd4c7;pointer-events:none}
+.mapCanvas{position:absolute;left:0;top:0}
+.mapCanvas .muni path{fill:#f5f1ea;stroke:#ddd4c6;stroke-width:1}
+.mapCanvas .prov path{fill:none;stroke:#b5aa9a;stroke-width:1.6}
+.routeAll{fill:none;stroke:#c3b8a7;stroke-width:2;stroke-dasharray:5 7;stroke-linecap:round;stroke-linejoin:round}
+.routeDone{fill:none;stroke:var(--orange);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.dot{fill:#a99e8d}
+.dot.done{fill:var(--orange)}
+.dot.now{fill:var(--orange);stroke:var(--black);stroke-width:2}
+/* 카메라가 도착할 때 살짝 튕기는 이징(main.tsx transition ease)에 맞춰, 도착 지점에서
+   계속 퍼져나가는 링을 깔아 "지금 막 도착했다"는 걸 시선이 못 놓치게 한다 */
+.nowPulse{fill:none;stroke:var(--orange);stroke-width:1.6;animation:mapPulse 1.5s ease-out infinite}
+@keyframes mapPulse{0%{r:3;opacity:.9}100%{r:14;opacity:0}}
+
+.playCard{position:absolute;left:823px;top:116px;width:274px;height:410px;object-fit:contain;border-radius:16px;z-index:2;filter:drop-shadow(0 18px 30px rgba(28,28,28,.28))}
+
+.speedBox{position:absolute;left:823px;top:577px;width:277px;height:91px;z-index:3;background:var(--white);border:2px solid var(--black);box-shadow:6px 6px 0 var(--black);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.speedBox b{font:700 40px 'IBM Plex Mono';line-height:1}
+.speedBox b i{font-style:normal;font-size:14px;margin-left:6px;color:#8c847a}
+.speedBox small{margin-top:6px;font:700 11px 'IBM Plex Mono';letter-spacing:1px;color:#8a8278}
+
+.plate{position:absolute;height:225px;background:var(--white);border:3px solid var(--black);box-shadow:10px 10px 0 var(--black);display:flex;align-items:center;gap:24px;padding:0 28px;overflow:hidden}
+.plate b{flex-shrink:0;min-width:70px;text-align:center;font:700 30px 'IBM Plex Mono'}
+.plateName{font-weight:900;letter-spacing:-3px;white-space:nowrap}
+.plate.prev{left:70px;top:703px;width:566px;z-index:1}
+.plate.prev .plateName{color:var(--orange)}
+.plate.next{left:1284px;top:695px;width:566px;z-index:1}
+.plate.next b,.plate.next .plateName{color:#bdb5ab}
+.plate.current{left:660px;top:641px;width:600px;z-index:4}
+.plate.current .plateName span{color:#cbc4bb}
+.plate.current .plateName span.filled{color:var(--orange)}
+.plate.current .plateName span.wrong{color:#d92b1f;text-decoration:underline wavy #d92b1f;text-underline-offset:10px}
+
+/* 시작 화면 지도 위 현재 위치 표시 */
+.mapPulse{fill:none;stroke:var(--orange);stroke-width:1;animation:pulse 1.6s ease-out infinite}
+.currentDot{fill:var(--orange);stroke:var(--black)}
+@keyframes pulse{0%{r:2;opacity:1}100%{r:9;opacity:0}}

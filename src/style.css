@@ -1,0 +1,107 @@
+/* 좌표·색·타이포는 모두 Figma(o2NoR0gGWI1Di7GSEVzc2x) 프레임 기준.
+   화면(section)은 헤더 78px 아래에서 시작하므로 Figma의 top 값 - 78 을 쓴다. */
+:root{--orange:#ff6000;--white:#f9f9f9;--base:#f2ede6;--black:#1c1c1c;--yellow:#ffe066;--kbd:#ff8c45;--mono-muted:#837c73;--line:#bdb5ac}
+*{box-sizing:border-box}
+html,body,#root{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:var(--black);font-family:'Noto Sans KR',sans-serif;color:var(--black);user-select:none}
+main{position:absolute;width:1920px;height:1080px;left:50%;top:50%;transform-origin:center;background:var(--base);overflow:hidden}
+section{position:absolute;top:78px;left:0;right:0;bottom:0}
+.hiddenInput{position:absolute;opacity:0;pointer-events:none}
+
+/* ── Header (Figma 5:12) ───────────────────────────────── */
+header{position:absolute;left:0;top:0;width:1920px;height:78px;background:var(--base);border-bottom:2px solid var(--black);z-index:20}
+header .homeButton{position:absolute;left:0;top:0;width:240px;height:76px;padding:0;border:0;background:transparent;cursor:pointer}
+header .logo{position:absolute;left:33px;top:18px;width:42px;height:42px;object-fit:contain}
+header .brand{position:absolute;left:85px;top:24px;font:900 23px/normal 'Noto Sans KR';letter-spacing:-1px;color:var(--orange)}
+header .player{position:absolute;right:33px;top:31px;font:700 12px 'IBM Plex Mono';letter-spacing:1px;white-space:nowrap}
+
+/* 공통 CTA 버튼 */
+.cta{position:absolute;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border:0;color:var(--white);font:900 20px 'Noto Sans KR';box-shadow:8px 8px 0 var(--black);cursor:pointer}
+.cta kbd{background:var(--kbd);padding:8px 13px;font:inherit}
+
+/* ── 01 Attract (6:16) ─────────────────────────────────── */
+.attract h1{position:absolute;left:85px;top:133px;margin:0;font:900 90px/100px 'Noto Sans KR';letter-spacing:-6px;white-space:nowrap}
+.attract h1 span{color:var(--orange)}
+.attract .start{left:67px;top:684px;width:485px;height:76px;background:var(--orange)}
+.attract .rank{left:67px;top:798px;width:485px;height:76px;background:var(--kbd)}
+.heroSymbol{position:absolute;left:1148px;top:319px;width:679px;height:717px;object-fit:contain;pointer-events:none}
+
+/* ── 02 Login (6:30) ───────────────────────────────────── */
+.login form{position:absolute;left:607px;top:223px;width:705px;padding:55px;display:flex;flex-direction:column;gap:43px;background:var(--white);border:2px solid var(--black);box-shadow:12px 12px 0 var(--orange)}
+.login .fields{display:flex;flex-direction:column;gap:35px}
+.login label{display:flex;flex-direction:column;gap:12px}
+.login .labelRow{display:flex;align-items:center;justify-content:space-between}
+.login .labelRow b{font:900 22px 'Noto Sans KR'}
+.login .labelRow small{font:700 11px 'IBM Plex Mono';color:var(--mono-muted)}
+.login input{height:72px;padding:0 20px;border:0;border-bottom:3px solid var(--black);background:var(--base);font:400 22px 'Noto Sans KR';outline:none}
+.login input:focus{border-bottom-color:var(--orange)}
+.schoolCombo{position:relative;width:100%}
+.schoolCombo input{width:100%}
+.schoolSuggest{position:absolute;left:0;right:0;top:100%;z-index:10;max-height:260px;overflow-y:auto;background:var(--white);border:2px solid var(--black);border-top:0;list-style:none;margin:0;padding:0}
+.schoolSuggest li{padding:14px 20px;font:400 18px 'Noto Sans KR';cursor:pointer}
+.schoolSuggest li:hover{background:var(--base)}
+.login form button{height:70px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;border:0;background:var(--orange);color:var(--white);font:900 18px 'Noto Sans KR';cursor:pointer}
+.login form button:disabled{background:#aaa39a;cursor:default}
+.login form button kbd{background:var(--kbd);padding:8px 13px;font:inherit}
+
+/* ── 신규 Mode Select (Figma 프레임 없음, 코드 우선 배치) ──── */
+.mode{display:flex;flex-direction:column;align-items:center;gap:40px;padding-top:120px}
+.mode h2{margin:0;font:900 54px 'Noto Sans KR';letter-spacing:-3px}
+.modeGroup{width:1200px;display:flex;flex-direction:column;gap:18px;align-items:center}
+.groupLabel{font:900 14px 'IBM Plex Mono';letter-spacing:2px;color:var(--mono-muted)}
+.modeOptions{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+.modeBtn{padding:20px 34px;border:2px solid var(--black);background:var(--white);font:700 19px 'Noto Sans KR';cursor:pointer;box-shadow:6px 6px 0 var(--black)}
+.modeBtn.on{background:var(--orange);color:var(--white)}
+.modeCta{width:340px;height:70px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border:0;background:var(--orange);color:var(--white);font:900 20px 'Noto Sans KR';box-shadow:8px 8px 0 var(--black);cursor:pointer}
+.modeCta kbd{background:var(--kbd);padding:8px 13px;font:inherit}
+
+/* ── 04 Result (6:58) ──────────────────────────────────── */
+.result h2{position:absolute;left:0;right:0;top:100px;margin:0;text-align:center;font:900 58px/69.6px 'Noto Sans KR';letter-spacing:-3px}
+.gradeBadge{position:absolute;left:50%;top:196px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 34px;border:3px solid var(--black);box-shadow:6px 6px 0 var(--black)}
+.gradeBadge span{font:700 11px 'IBM Plex Mono';letter-spacing:3px}
+.gradeBadge b{font:900 26px 'Noto Sans KR';letter-spacing:-1px}
+.gradeBadge.legendary{background:var(--orange);color:var(--white)}
+.gradeBadge.epic{background:var(--yellow)}
+.gradeBadge.rare{background:var(--white)}
+.gradeBadge.normal{background:#e1dad0}
+.gradeLine{position:absolute;left:0;right:0;top:284px;margin:0;text-align:center;font:700 18px 'Noto Sans KR'}
+.bigResult{position:absolute;left:560px;top:330px;width:800px;height:178px;background:var(--yellow);border:3px solid var(--black);box-shadow:12px 12px 0 var(--orange);text-align:center;overflow:hidden}
+.bigResult span{display:block;margin-top:32px;font:700 12px 'IBM Plex Mono';letter-spacing:3px}
+.bigResult b{display:block;margin-top:6px;font:700 78px/93.6px 'IBM Plex Mono'}
+.bigResult b i{font-style:normal;font-size:24px}
+.stats{position:absolute;left:510px;top:553px;width:900px;height:85px;padding:0 90px;display:flex;align-items:center;justify-content:space-between;border-top:2px solid var(--black);border-bottom:2px solid var(--black)}
+.stats div{display:flex;flex-direction:column;gap:4px}
+.stats small{font:400 10px 'IBM Plex Mono';color:#817970}
+.stats b{font:700 20px 'IBM Plex Mono'}
+.finishCta{left:790px;top:743px;width:340px;height:60px;background:var(--orange)}
+
+/* ── 05 Ranking (6:72) ─────────────────────────────────── */
+.ranking{overflow-y:auto;overflow-x:hidden}
+.rankingInner{position:relative;width:1920px;height:1627px}
+.ranking h2{position:absolute;left:830px;top:55px;margin:0;font:900 66px/72.6px 'Noto Sans KR';letter-spacing:-4px;white-space:nowrap}
+.backBtn{position:absolute;left:1488px;top:77px;padding:16px 28px;border:0;background:var(--black);color:var(--white);font:900 16px 'Noto Sans KR';cursor:pointer}
+.podium{position:absolute;border:3px solid var(--black);box-shadow:12px 12px 0 var(--orange);overflow:hidden}
+.podium b{position:absolute;font:900 128px/117px 'Noto Sans KR';letter-spacing:-4px}
+.podium.p1{left:776px;top:183px;width:408px;height:430px;background:var(--yellow)}
+.podium.p1 b{left:162px;top:64px}
+.podium.p2{left:320px;top:318px;width:351px;height:358px;background:var(--white)}
+.podium.p2 b{left:134px;top:32px}
+.podium.p3{left:1272px;top:318px;width:351px;height:358px;background:var(--white)}
+.podium.p3 b{left:142px;top:32px}
+.trophy{position:absolute;left:1029px;top:450px;width:309px;height:309px;object-fit:contain;z-index:3;pointer-events:none}
+.rankHead{position:absolute;left:150px;top:766px;width:1620px;height:48px;background:var(--black);color:var(--white);font:700 11px 'IBM Plex Mono';letter-spacing:1px;overflow:hidden}
+.rankHead span{position:absolute;top:16px}
+.rankRow{position:absolute;left:150px;width:1620px;height:68px;border-bottom:1px solid var(--line);overflow:hidden}
+.rankRow.mine{background:var(--yellow);border:2px solid var(--black)}
+.rankRow span{position:absolute}
+.rankRow .c1{left:22px;top:21px;font:700 20px 'IBM Plex Mono';color:var(--orange)}
+.rankRow .c2{left:132px;top:24px;font:700 17px 'Noto Sans KR'}
+.rankRow .c3{left:392px;top:24px;font:400 17px 'Noto Sans KR'}
+.rankRow .c4{left:1198px;top:21px;font:700 20px 'IBM Plex Mono'}
+.rankRow .c5{left:1418px;top:24px;font:400 17px 'Noto Sans KR';color:#6e675f}
+.rankHead .c1{left:22px}.rankHead .c2{left:132px}.rankHead .c3{left:392px}.rankHead .c4{left:1198px}.rankHead .c5{left:1418px}
+.emptyRank{position:absolute;left:150px;top:814px;width:1620px;padding:120px 0;text-align:center;font-size:20px;color:#837b72}
+.emptyRank b{color:var(--black);line-height:2}
+.pager{position:absolute;left:850px;top:1537px;display:flex;gap:35px}
+.pager button{width:50px;height:50px;border:0;background:var(--orange);color:var(--white);font:700 20px 'IBM Plex Mono';cursor:pointer}
+.pager button.on{background:var(--black)}
