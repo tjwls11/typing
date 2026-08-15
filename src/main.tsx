@@ -227,14 +227,14 @@ const gradeOf = (cpm: number) =>
   grades.find((g) => cpm >= g.min) || grades[grades.length - 1]
 
 const PER_PAGE = 10,
-  PAGES = 3
+  MAX_RANKS = 200
 const fetchRanks = async (): Promise<Rank[]> => {
   const { data, error } = await supabase
     .from('typing_records')
     .select('player_name,school_name,cpm,time_seconds,grade,mode,created_at')
     .order('cpm', { ascending: false })
     .order('created_at', { ascending: true })
-    .limit(PER_PAGE * PAGES)
+    .limit(MAX_RANKS)
   if (error) throw error
   return (data ?? []).map((row) => ({
     name: row.player_name,
@@ -595,6 +595,7 @@ function App() {
   const remaining = Math.max(0, Math.ceil(60 - elapsed))
   const grade = gradeOf(result.cpm)
   const paged = ranks.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE)
+  const totalPages = Math.max(1, Math.ceil(ranks.length / PER_PAGE))
   return (
     <main style={{ transform: `translate(-50%,-50%) scale(${scale})` }}>
       <Header player={signedInPlayer} onHome={() => go('attract')} />
@@ -678,7 +679,7 @@ function App() {
                       }}
                       onFocus={() => setSchoolOpen(true)}
                       onBlur={() => setTimeout(() => setSchoolOpen(false), 150)}
-                      placeholder="학교명을 입력하거나 검색하세요"
+                      placeholder="학교명을 입력해 주세요"
                       maxLength={30}
                     />
                     {schoolOpen && schoolMatches.length > 0 && (
@@ -784,12 +785,13 @@ function App() {
                 if (e.key === 'Enter') {
                   e.preventDefault()
                   submit(e.currentTarget.value, true)
-                } else if (
-                  e.key === ' ' &&
-                  e.currentTarget.value === target.name
-                ) {
-                  e.preventDefault()
-                  submit(e.currentTarget.value, true)
+                } else if (e.key === ' ') {
+                  const value = e.currentTarget.value
+                  const expectsSpace = target.name[value.length] === ' '
+                  if (!expectsSpace) {
+                    e.preventDefault()
+                    submit(value, true)
+                  }
                 }
               }}
               onBlur={(e) => e.currentTarget.focus()}
@@ -855,12 +857,33 @@ function App() {
               </button>
               <div className="podium p2">
                 <b>2</b>
+                {ranks[1] && (
+                  <div className="podiumInfo">
+                    <div className="podiumName">{ranks[1].name}</div>
+                    <div className="podiumSchool">{ranks[1].school}</div>
+                    <div className="podiumRecord">{ranks[1].cpm}타</div>
+                  </div>
+                )}
               </div>
               <div className="podium p1">
                 <b>1</b>
+                {ranks[0] && (
+                  <div className="podiumInfo">
+                    <div className="podiumName">{ranks[0].name}</div>
+                    <div className="podiumSchool">{ranks[0].school}</div>
+                    <div className="podiumRecord">{ranks[0].cpm}타</div>
+                  </div>
+                )}
               </div>
               <div className="podium p3">
                 <b>3</b>
+                {ranks[2] && (
+                  <div className="podiumInfo">
+                    <div className="podiumName">{ranks[2].name}</div>
+                    <div className="podiumSchool">{ranks[2].school}</div>
+                    <div className="podiumRecord">{ranks[2].cpm}타</div>
+                  </div>
+                )}
               </div>
               <img className="trophy" src="/assets/trophy.png" alt="" />
               <div className="rankHead">
@@ -895,20 +918,21 @@ function App() {
                 <div className="emptyRank">
                   아직 기록이 없습니다.
                   <br />
-                  <b>첫 번째 완주자가 되어보세요!</b>
                 </div>
               )}
-              <div className="pager">
-                {Array.from({ length: PAGES }, (_, i) => (
-                  <button
-                    key={i}
-                    className={i === page ? 'on' : ''}
-                    onClick={() => setPage(i)}
-                  >
-                    {i + 1}
-                  </button>
-                ))}
-              </div>
+              {totalPages > 1 && (
+                <div className="pager">
+                  {Array.from({ length: totalPages }, (_, i) => (
+                    <button
+                      key={i}
+                      className={i === page ? 'on' : ''}
+                      onClick={() => setPage(i)}
+                    >
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </motion.section>
         )}

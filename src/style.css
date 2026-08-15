@@ -87,11 +87,19 @@ header .player{position:absolute;right:33px;top:31px;font:700 12px 'IBM Plex Mon
 .podium{position:absolute;border:3px solid var(--black);box-shadow:12px 12px 0 var(--orange);overflow:hidden}
 .podium b{position:absolute;font:900 128px/117px 'Noto Sans KR';letter-spacing:-4px}
 .podium.p1{left:776px;top:183px;width:408px;height:430px;background:var(--yellow)}
-.podium.p1 b{left:162px;top:64px}
+.podium.p1 b{left:50%;top:30px;transform:translateX(-50%);font-size:156px;line-height:145px}
 .podium.p2{left:320px;top:318px;width:351px;height:358px;background:var(--white)}
-.podium.p2 b{left:134px;top:32px}
+.podium.p2 b{left:50%;top:32px;transform:translateX(-50%)}
 .podium.p3{left:1272px;top:318px;width:351px;height:358px;background:var(--white)}
-.podium.p3 b{left:142px;top:32px}
+.podium.p3 b{left:50%;top:32px;transform:translateX(-50%)}
+.podiumInfo{position:absolute;left:18px;right:18px;top:225px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.podium.p2 .podiumInfo,.podium.p3 .podiumInfo{top:195px}
+.podiumName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:900 30px/1.25 'Noto Sans KR';letter-spacing:-1.5px}
+.podium.p1 .podiumName{font-size:42px}
+.podiumSchool{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 15px 'Noto Sans KR';color:#5f5952}
+.podiumRecord{margin-top:3px;padding:6px 14px;background:var(--black);color:var(--white);font:700 17px 'IBM Plex Mono';box-shadow:4px 4px 0 var(--orange)}
+.podium.p1 .podiumSchool{font-size:17px}
+.podium.p1 .podiumRecord{padding:8px 18px;font-size:20px}
 .trophy{position:absolute;left:1029px;top:450px;width:309px;height:309px;object-fit:contain;z-index:3;pointer-events:none}
 .rankHead{position:absolute;left:150px;top:766px;width:1620px;height:48px;background:var(--black);color:var(--white);font:700 11px 'IBM Plex Mono';letter-spacing:1px;overflow:hidden}
 .rankHead span{position:absolute;top:16px}
