@@ -8,7 +8,7 @@ import './style.css'
 import './motion.css'
 
 type Screen = 'attract' | 'mode' | 'login' | 'play' | 'result' | 'ranking'
-type Format = 'complete' | 'timeattack'
+type Format = 'complete' | 'timeattack' | 'randomrush' | 'sprint'
 type Player = { school: string; name: string }
 type Item = { name: string; xy: [number, number]; card: string }
 type School = Item & {
@@ -175,6 +175,15 @@ const rotateFrom = (list: School[], name: string): School[] => {
   const idx = list.findIndex((s) => s.name === name)
   return idx > 0 ? [...list.slice(idx), ...list.slice(0, idx)] : list
 }
+/* 랜덤러시(전체 무작위 순환) · 스프린트(무작위 10곳)에서 쓰는 셔플 */
+const shuffle = <T,>(list: T[]): T[] => {
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
 const schools: School[] = buildRoute(
   names.map((name) => {
     const [lat, lng, city] = regions[name] || fallback
@@ -188,7 +197,7 @@ const schools: School[] = buildRoute(
 const strokesOf = (s: string) => [...disassemble(s)]
 
 /* ── 등급표 ──────────────────────────────────────────────
-   컷(min = 최소 타수) · 상품 수량(stock) · 멘트(line)를 여기서만 고치면 됩니다. 멘트는 임시안. */
+   컷(min = 최소 타수) · 상품 수량(stock) */
 const grades = [
   {
     key: 'legendary',
@@ -196,7 +205,6 @@ const grades = [
     en: 'LEGENDARY',
     min: 600,
     stock: 15,
-    line: '자판이 항복을 선언했습니다. 손가락 보험은 드셨나요?',
   },
   {
     key: 'epic',
@@ -204,7 +212,6 @@ const grades = [
     en: 'EPIC',
     min: 500,
     stock: 25,
-    line: '타이핑실력 브라키오사우르스가 울고감. 엉엉',
   },
   {
     key: 'rare',
@@ -212,7 +219,6 @@ const grades = [
     en: 'RARE',
     min: 300,
     stock: 50,
-    line: '오, 좀 치는데요? 키보드가 뜨끈해졌습니다.',
   },
   {
     key: 'normal',
@@ -220,7 +226,6 @@ const grades = [
     en: 'NORMAL',
     min: 0,
     stock: 30,
-    line: '손가락이 아직 잠에서 덜 깼나 봐요. 한 판 더?',
   },
 ]
 const gradeOf = (cpm: number) =>
@@ -393,6 +398,89 @@ const isComposingPrefix = (part: string, whole: string) => {
   return a.length <= b.length && a.every((x, i) => x === b[i])
 }
 
+/* 실시간 타수 계산용: 오타 이후로 뭘 치든 타수에 안 잡히도록, 맞게 친 접두어까지만 잘라 돌려준다.
+   (예: 목표가 "서울대학교"인데 "서울ㅁㅁㅁ"을 쳤으면 "서울"까지만 타수로 침) */
+const correctPrefix = (typed: string, targetName: string) => {
+  const tchars = [...typed]
+  const chars = [...targetName]
+  let i = 0
+  while (i < tchars.length) {
+    const t = chars[i]
+    if (t === undefined) break
+    const ok =
+      tchars[i] === t ||
+      (i === tchars.length - 1 && isComposingPrefix(tchars[i], t))
+    if (!ok) break
+    i++
+  }
+  return chars.slice(0, i).join('')
+}
+
+function useTypingSound() {
+  const audioContext = React.useRef<AudioContext | null>(null)
+
+  React.useEffect(
+    () => () => {
+      if (audioContext.current) void audioContext.current.close()
+    },
+    [],
+  )
+
+  return React.useCallback(async (code: string) => {
+    const typingCodes = new Set([
+      'Space',
+      'Backspace',
+      'Enter',
+      'Backquote',
+      'Minus',
+      'Equal',
+      'BracketLeft',
+      'BracketRight',
+      'Backslash',
+      'Semicolon',
+      'Quote',
+      'Comma',
+      'Period',
+      'Slash',
+    ])
+    if (!/^(Key|Digit|Numpad)/.test(code) && !typingCodes.has(code)) return
+
+    const context = audioContext.current ?? new AudioContext()
+    audioContext.current = context
+    if (context.state === 'suspended') await context.resume()
+
+    const duration = 0.04
+    const frameCount = Math.floor(context.sampleRate * duration)
+    const buffer = context.createBuffer(1, frameCount, context.sampleRate)
+    const samples = buffer.getChannelData(0)
+    for (let i = 0; i < frameCount; i++) {
+      const decay = 1 - i / frameCount
+      samples[i] = (Math.random() * 2 - 1) * decay
+    }
+
+    const source = context.createBufferSource()
+    const filter = context.createBiquadFilter()
+    const gain = context.createGain()
+    const now = context.currentTime
+
+    source.buffer = buffer
+    filter.type = 'bandpass'
+    filter.frequency.value =
+      code === 'Enter'
+        ? 650
+        : code === 'Backspace'
+          ? 850
+          : 1150 + Math.random() * 180
+    filter.Q.value = 0.9
+    gain.gain.setValueAtTime(0.2, now)
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration)
+
+    source.connect(filter).connect(gain).connect(context.destination)
+    source.start(now)
+    source.stop(now + duration)
+  }, [])
+}
+
 /* 이전 / 현재 / 다음 대학 네임플레이트.
    현재 플레이트는 일반 타자게임처럼 "친 글자는 친 그대로" 보여주고(오타는 빨강),
    아직 안 친 부분만 회색으로 남긴다. 이름이 길면 글자 크기를 줄여 한 줄에 맞춘다. */
@@ -475,6 +563,7 @@ function App() {
   const input = React.useRef<HTMLInputElement>(null),
     finishing = React.useRef(false),
     completedStrokes = React.useRef(0)
+  const playTypingSound = useTypingSound()
   const schoolQuery = player.school.trim()
   const schoolMatches = schoolQuery
     ? schools.filter((s) => s.name.includes(schoolQuery)).slice(0, 8)
@@ -496,7 +585,11 @@ function App() {
     setOrder(
       format === 'timeattack'
         ? rotateFrom(schools, nextPlayer.school)
-        : schools,
+        : format === 'randomrush'
+          ? shuffle(schools)
+          : format === 'sprint'
+            ? shuffle(schools).slice(0, 10)
+            : schools,
     )
     setStation(0)
     setElapsed(0)
@@ -517,7 +610,8 @@ function App() {
     const timer = setInterval(() => {
       const secs = (Date.now() - started) / 1000
       setElapsed(secs)
-      if (format === 'timeattack' && secs >= 60) void finish()
+      const timed = format === 'timeattack' || format === 'randomrush'
+      if (timed && secs >= 60) void finish()
     }, 100)
     return () => clearInterval(timer)
   }, [screen, started, format])
@@ -579,7 +673,8 @@ function App() {
       if (input.current) input.current.value = ''
       setTyped('')
       completedStrokes.current += strokesOf(target.name).length
-      const isLast = format === 'complete' && station === order.length - 1
+      const finishesAtEnd = format === 'complete' || format === 'sprint'
+      const isLast = finishesAtEnd && station === order.length - 1
       if (isLast) void finish()
       else setStation((v) => v + 1)
       return
@@ -589,10 +684,13 @@ function App() {
   const liveCpm =
     elapsed > 1
       ? Math.round(
-          (completedStrokes.current + strokesOf(typed).length) / (elapsed / 60),
+          (completedStrokes.current +
+            strokesOf(correctPrefix(typed, target.name)).length) /
+            (elapsed / 60),
         )
       : 0
   const remaining = Math.max(0, Math.ceil(60 - elapsed))
+  const timed = format === 'timeattack' || format === 'randomrush'
   const grade = gradeOf(result.cpm)
   const paged = ranks.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE)
   const totalPages = Math.max(1, Math.ceil(ranks.length / PER_PAGE))
@@ -628,19 +726,30 @@ function App() {
           >
             <h2>모드 선택</h2>
             <div className="modeGroup">
-              <span className="groupLabel">형식</span>
               <div className="modeOptions">
                 <button
                   className={'modeBtn ' + (format === 'complete' ? 'on' : '')}
                   onClick={() => setFormat('complete')}
                 >
-                  완주형
+                  전체모드
                 </button>
                 <button
                   className={'modeBtn ' + (format === 'timeattack' ? 'on' : '')}
                   onClick={() => setFormat('timeattack')}
                 >
-                  시간제 (1분)
+                  1분 타임어택
+                </button>
+                <button
+                  className={'modeBtn ' + (format === 'randomrush' ? 'on' : '')}
+                  onClick={() => setFormat('randomrush')}
+                >
+                  랜덤러시
+                </button>
+                <button
+                  className={'modeBtn ' + (format === 'sprint' ? 'on' : '')}
+                  onClick={() => setFormat('sprint')}
+                >
+                  스프린트
                 </button>
               </div>
             </div>
@@ -709,7 +818,7 @@ function App() {
                     onChange={(e) =>
                       setPlayer({ ...player, name: e.target.value })
                     }
-                    placeholder="김어흥"
+                    placeholder="이름을 입력해 주세요"
                     maxLength={12}
                   />
                 </label>
@@ -745,7 +854,7 @@ function App() {
                 <i>타/분</i>
               </b>
               <small>
-                {format === 'timeattack'
+                {timed
                   ? `남은시간 ${remaining}s`
                   : `${String(station + 1).padStart(2, '0')} / ${order.length}`}{' '}
                 · {elapsed.toFixed(1)}s
@@ -755,7 +864,7 @@ function App() {
               variant="prev"
               items={order}
               index={station - 1}
-              wrap={format === 'timeattack'}
+              wrap={timed}
             />
             <Plate
               variant="current"
@@ -768,7 +877,7 @@ function App() {
               variant="next"
               items={order}
               index={station + 1}
-              wrap={format === 'timeattack'}
+              wrap={timed}
             />
             <input
               ref={input}
@@ -781,6 +890,7 @@ function App() {
               }}
               onChange={(e) => submit(e.target.value)}
               onKeyDown={(e) => {
+                if (!e.repeat) void playTypingSound(e.code)
                 if (composing) return
                 if (e.key === 'Enter') {
                   e.preventDefault()
@@ -807,12 +917,10 @@ function App() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
           >
-            <h2>{player.name}님, 완주했어요!</h2>
             <div className={'gradeBadge ' + grade.key}>
               <span>{grade.en}</span>
               <b>{grade.ko}</b>
             </div>
-            <p className="gradeLine">{grade.line}</p>
             <div className="bigResult">
               <span>TYPING SPEED</span>
               <b>
@@ -831,7 +939,15 @@ function App() {
               </div>
               <div>
                 <small>MODE</small>
-                <b>{format === 'timeattack' ? '시간제' : '완주형'}</b>
+                <b>
+                  {format === 'timeattack'
+                    ? '1분 타임어택'
+                    : format === 'randomrush'
+                      ? '랜덤러시'
+                      : format === 'sprint'
+                        ? '스프린트'
+                        : '전체모드'}
+                </b>
               </div>
             </div>
             <button className="cta finishCta" onClick={() => go('ranking')}>

@@ -17,7 +17,7 @@ header .player{position:absolute;right:33px;top:31px;font:700 12px 'IBM Plex Mon
 
 /* 공통 CTA 버튼 */
 .cta{position:absolute;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border:0;color:var(--white);font:900 20px 'Noto Sans KR';box-shadow:8px 8px 0 var(--black);cursor:pointer}
-.cta kbd{background:var(--kbd);padding:8px 13px;font:inherit}
+.cta kbd{background:transparent;padding:8px 13px;font:inherit}
 
 /* ── 01 Attract (6:16) ─────────────────────────────────── */
 .attract h1{position:absolute;left:85px;top:133px;margin:0;font:900 90px/100px 'Noto Sans KR';letter-spacing:-6px;white-space:nowrap}
@@ -46,10 +46,10 @@ header .player{position:absolute;right:33px;top:31px;font:700 12px 'IBM Plex Mon
 .schoolSuggest li:hover{background:var(--base)}
 .login form button{height:70px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;border:0;background:var(--orange);color:var(--white);font:900 18px 'Noto Sans KR';cursor:pointer}
 .login form button:disabled{background:#aaa39a;cursor:default}
-.login form button kbd{background:var(--kbd);padding:8px 13px;font:inherit}
+.login form button kbd{background:transparent;padding:8px 13px;font:inherit}
 
 /* ── 신규 Mode Select (Figma 프레임 없음, 코드 우선 배치) ──── */
-.mode{display:flex;flex-direction:column;align-items:center;gap:40px;padding-top:120px}
+.mode{display:flex;flex-direction:column;align-items:center;gap:40px;padding-top:300px}
 .mode h2{margin:0;font:900 54px 'Noto Sans KR';letter-spacing:-3px}
 .modeGroup{width:1200px;display:flex;flex-direction:column;gap:18px;align-items:center}
 .groupLabel{font:900 14px 'IBM Plex Mono';letter-spacing:2px;color:var(--mono-muted)}
@@ -57,7 +57,7 @@ header .player{position:absolute;right:33px;top:31px;font:700 12px 'IBM Plex Mon
 .modeBtn{padding:20px 34px;border:2px solid var(--black);background:var(--white);font:700 19px 'Noto Sans KR';cursor:pointer;box-shadow:6px 6px 0 var(--black)}
 .modeBtn.on{background:var(--orange);color:var(--white)}
 .modeCta{width:340px;height:70px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border:0;background:var(--orange);color:var(--white);font:900 20px 'Noto Sans KR';box-shadow:8px 8px 0 var(--black);cursor:pointer}
-.modeCta kbd{background:var(--kbd);padding:8px 13px;font:inherit}
+.modeCta kbd{background:transparent;padding:8px 13px;font:inherit}
 
 /* ── 04 Result (6:58) ──────────────────────────────────── */
 .result h2{position:absolute;left:0;right:0;top:100px;margin:0;text-align:center;font:900 58px/69.6px 'Noto Sans KR';letter-spacing:-3px}
@@ -68,7 +68,6 @@ header .player{position:absolute;right:33px;top:31px;font:700 12px 'IBM Plex Mon
 .gradeBadge.epic{background:var(--yellow)}
 .gradeBadge.rare{background:var(--white)}
 .gradeBadge.normal{background:#e1dad0}
-.gradeLine{position:absolute;left:0;right:0;top:284px;margin:0;text-align:center;font:700 18px 'Noto Sans KR'}
 .bigResult{position:absolute;left:560px;top:330px;width:800px;height:178px;background:var(--yellow);border:3px solid var(--black);box-shadow:12px 12px 0 var(--orange);text-align:center;overflow:hidden}
 .bigResult span{display:block;margin-top:32px;font:700 12px 'IBM Plex Mono';letter-spacing:3px}
 .bigResult b{display:block;margin-top:6px;font:700 78px/93.6px 'IBM Plex Mono'}
