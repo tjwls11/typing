@@ -21,7 +21,11 @@ header .player{position:absolute;right:33px;top:31px;font:700 12px 'IBM Plex Mon
 
 /* ── 01 Attract (6:16) ─────────────────────────────────── */
 .attract h1{position:absolute;left:85px;top:133px;margin:0;font:900 90px/100px 'Noto Sans KR';letter-spacing:-6px;white-space:nowrap}
-.attract h1 span{color:var(--orange)}
+.attract h1 .headlineFirst{color:var(--black)}
+.attract h1 .headlineSecond{color:var(--orange)}
+.typingCursor{display:inline-block;width:7px;height:.82em;margin-left:10px;background:var(--orange);vertical-align:-.05em;animation:typingCursorBlink .75s steps(1,end) infinite}
+@keyframes typingCursorBlink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.typingCursor{animation:none}}
 .attract .start{left:67px;top:684px;width:485px;height:76px;background:var(--orange)}
 .attract .rank{left:67px;top:798px;width:485px;height:76px;background:var(--kbd)}
 .heroSymbol{position:absolute;left:1148px;top:319px;width:679px;height:717px;object-fit:contain;pointer-events:none}
