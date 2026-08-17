@@ -1,0 +1,100 @@
+/* /draw — 아이패드(세로 기준)용 쿠지 뽑기 화면. 1920×1080 고정 캔버스를 쓰지 않고
+   뷰포트에 맞춰 유동적으로 배치되며, 아래 미디어쿼리로 화면 크기·방향에 대응한다. */
+.kujiApp{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--base);color:var(--black);font-family:'Noto Sans KR',sans-serif;overflow:hidden;touch-action:pan-y}
+
+.kujiHeader{display:flex;align-items:baseline;gap:10px;padding:24px 24px 14px;border-bottom:3px solid var(--black);flex-shrink:0}
+.kujiLogo{font:900 22px 'Noto Sans KR';letter-spacing:-1px;color:var(--orange)}
+.kujiHeader small{font:700 11px 'IBM Plex Mono';letter-spacing:3px;color:var(--mono-muted)}
+
+.kujiTabs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:20px 20px 0;flex-shrink:0}
+.kujiTab{position:relative;height:64px;border:2px solid var(--black);background:var(--white);font:900 18px 'Noto Sans KR';box-shadow:4px 4px 0 var(--black);cursor:pointer;transition:transform .15s ease}
+.kujiTab.on{background:linear-gradient(135deg,var(--orange),#ff8a3d);color:var(--white)}
+.kujiTab.out{opacity:.45;cursor:not-allowed}
+.kujiTab em{position:absolute;right:8px;top:6px;font:700 9px 'IBM Plex Mono';font-style:normal;letter-spacing:1px;color:inherit}
+
+.kujiStage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden}
+
+.kujiGlow{position:absolute;width:120vmin;height:120vmin;border-radius:50%;pointer-events:none;filter:blur(40px);opacity:.55;animation:kujiGlowPulse 4s ease-in-out infinite;z-index:0}
+.kujiGlow.normal{background:radial-gradient(circle,rgba(255,96,0,.25),transparent 65%)}
+.kujiGlow.rare{background:radial-gradient(circle,rgba(61,139,255,.28),transparent 65%)}
+.kujiGlow.epic{background:radial-gradient(circle,rgba(255,224,102,.35),transparent 65%)}
+.kujiGlow.legendary{background:radial-gradient(circle,rgba(255,96,0,.4),rgba(255,46,107,.22) 45%,transparent 70%)}
+@keyframes kujiGlowPulse{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:.7;transform:scale(1.08)}}
+
+.kujiTicket{position:relative;z-index:1;width:min(560px,86vw);aspect-ratio:3/4;max-height:70vh}
+
+.kujiTicketBack{position:absolute;inset:0;z-index:1;overflow:hidden;display:flex;align-items:center;justify-content:center;border:3px solid var(--black);box-shadow:12px 12px 0 var(--orange)}
+.kujiTicketBack.normal{background:linear-gradient(150deg,#ffffff,#f1e9db)}
+.kujiTicketBack.rare{background:linear-gradient(150deg,#eef6ff,#cfe6ff);box-shadow:12px 12px 0 #3d8bff}
+.kujiTicketBack.epic{background:linear-gradient(150deg,var(--yellow),#ffb347)}
+.kujiTicketBack.legendary{background:linear-gradient(150deg,#ff7a1a,#ff2e6b);color:var(--white);box-shadow:12px 12px 0 var(--black)}
+
+.kujiRays{position:absolute;inset:-60%;z-index:0;background:conic-gradient(from 0deg,rgba(255,255,255,.55) 0deg 6deg,transparent 6deg 26deg);animation:kujiSpinRays 9s linear infinite;pointer-events:none;mix-blend-mode:overlay}
+@keyframes kujiSpinRays{to{transform:rotate(360deg)}}
+
+.kujiTicketBackContent{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:32px;width:100%}
+.kujiTicketBackContent small{font:700 13px 'IBM Plex Mono';letter-spacing:3px;opacity:.75}
+.kujiTicketBackContent strong{font:900 40px/1.3 'Noto Sans KR';letter-spacing:-1px;word-break:keep-all}
+
+.kujiWinWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px}
+.kujiWinWrap strong{text-shadow:0 4px 0 rgba(0,0,0,.12)}
+
+.kujiLastOne{position:absolute;top:-56px;right:-28px;padding:10px 16px;background:var(--black);color:var(--white);font:900 13px 'IBM Plex Mono';letter-spacing:2px;transform:rotate(8deg);box-shadow:4px 4px 0 var(--orange);animation:kujiLastOnePulse 1s ease-in-out infinite}
+@keyframes kujiLastOnePulse{0%,100%{transform:rotate(8deg) scale(1)}50%{transform:rotate(8deg) scale(1.08)}}
+
+.kujiConfettiPiece{position:absolute;top:50%;left:50%;width:9px;height:15px;border-radius:2px;background:var(--bg);z-index:1;pointer-events:none;animation:kujiConfettiBurst .95s cubic-bezier(.15,.8,.3,1) var(--delay) forwards;opacity:0}
+@keyframes kujiConfettiBurst{
+  0%{transform:translate(-50%,-50%) rotate(0deg) scale(1);opacity:0}
+  8%{opacity:1}
+  100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) rotate(var(--rot)) scale(.4);opacity:0}
+}
+
+.kujiSpinner{width:56px;height:56px;border:6px solid rgba(0,0,0,.15);border-top-color:var(--orange);border-radius:50%;animation:kujiSpin .8s linear infinite}
+@keyframes kujiSpin{to{transform:rotate(360deg)}}
+
+.kujiConfirm{margin-top:8px;height:56px;padding:0 32px;border:2px solid var(--black);background:var(--black);color:var(--white);font:900 16px 'Noto Sans KR';cursor:pointer}
+
+.kujiTicketFront{position:absolute;inset:0;z-index:2;overflow:hidden;display:flex;border:3px solid var(--black);background:repeating-linear-gradient(135deg,var(--white),var(--white) 14px,#efe9df 14px,#efe9df 28px);box-shadow:12px 12px 0 var(--black);cursor:grab;touch-action:pan-y;animation:kujiPulseGlow 2.4s ease-in-out infinite}
+.kujiTicketFront:active{cursor:grabbing}
+.kujiTicketFront.disabled{cursor:not-allowed;opacity:.5;animation:none}
+@keyframes kujiPulseGlow{0%,100%{box-shadow:12px 12px 0 var(--black),0 0 0 0 rgba(255,96,0,.35)}50%{box-shadow:12px 12px 0 var(--black),0 0 0 14px rgba(255,96,0,0)}}
+
+.kujiTicketFront::after{content:'';position:absolute;top:-40%;left:-60%;width:60%;height:180%;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.75) 45%,transparent 70%);animation:kujiShine 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes kujiShine{0%{transform:translateX(-40%)}55%,100%{transform:translateX(260%)}}
+
+.kujiTicketFrontInner{margin:auto;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:24px;pointer-events:none}
+.kujiTicketFrontInner small{font:700 12px 'IBM Plex Mono';letter-spacing:3px;color:var(--orange)}
+.kujiMark{font:900 96px 'IBM Plex Mono';line-height:1}
+.kujiTicketFrontInner p{margin:0;font:700 16px 'Noto Sans KR'}
+.kujiArrow{font:900 22px 'IBM Plex Mono';color:var(--orange);animation:kujiNudge 1.4s ease-in-out infinite}
+@keyframes kujiNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+
+.kujiMessage{position:relative;z-index:1;margin:0;padding:0 24px 20px;text-align:center;font:700 14px 'Noto Sans KR';color:#b52a20;flex-shrink:0}
+
+/* 아이패드 세로 대형(1024px 이상, 예: iPad Pro 12.9" 세로) */
+@media (min-width:900px){
+  .kujiTabs{grid-template-columns:repeat(4,1fr)}
+  .kujiTab{height:76px;font-size:20px}
+  .kujiTicket{width:min(620px,60vw)}
+  .kujiTicketBackContent strong{font-size:48px}
+  .kujiMark{font-size:112px}
+}
+
+/* 회전 등으로 가로가 되었을 때를 위한 보조 레이아웃 */
+@media (orientation:landscape){
+  .kujiApp{flex-direction:row}
+  .kujiHeader{flex-direction:column;align-items:flex-start;border-bottom:0;border-right:3px solid var(--black);width:220px}
+  .kujiTabs{grid-template-columns:1fr;width:220px;padding:0 20px}
+  .kujiStage{flex:1}
+  .kujiTicket{aspect-ratio:4/5;width:min(480px,60vh)}
+}
+
+/* 작은 화면(휴대폰 폭) 안전망 */
+@media (max-width:400px){
+  .kujiMark{font-size:72px}
+  .kujiTicketBackContent strong{font-size:30px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .kujiGlow,.kujiRays,.kujiTicketFront,.kujiTicketFront::after,.kujiArrow,.kujiLastOne{animation:none}
+}

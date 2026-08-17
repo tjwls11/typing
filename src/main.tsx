@@ -4,10 +4,20 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { disassemble } from 'es-hangul'
 import { PROVINCES, MUNICIPALITIES, MAP_BOX, project } from './mapPaths'
 import { supabase } from './lib/supabase'
+import Admin from './Admin'
+import Draw from './Draw'
 import './style.css'
 import './motion.css'
 
-type Screen = 'attract' | 'mode' | 'login' | 'play' | 'result' | 'ranking'
+type Screen =
+  | 'attract'
+  | 'mode'
+  | 'login'
+  | 'play'
+  | 'result'
+  | 'draw'
+  | 'ranking'
+  | 'admin'
 type Format = 'complete' | 'timeattack' | 'randomrush' | 'sprint'
 type Player = { school: string; name: string }
 type Item = { name: string; xy: [number, number]; card: string }
@@ -230,6 +240,7 @@ const grades = [
 ]
 const gradeOf = (cpm: number) =>
   grades.find((g) => cpm >= g.min) || grades[grades.length - 1]
+
 
 const PER_PAGE = 10,
   MAX_RANKS = 200
@@ -542,8 +553,18 @@ function Plate({
   )
 }
 
+const screenFromPath = (): Screen => {
+  const path = location.pathname.replace(/\/$/, '')
+  return path === '/admin'
+    ? 'admin'
+    : path === '/draw'
+      ? 'draw'
+      : path === '/ranking'
+        ? 'ranking'
+        : 'attract'
+}
 function App() {
-  const [screen, setScreen] = React.useState<Screen>('attract'),
+  const [screen, setScreen] = React.useState<Screen>(screenFromPath),
     [station, setStation] = React.useState(0),
     [typed, setTyped] = React.useState(''),
     [player, setPlayer] = React.useState<Player>({ school: '', name: '' }),
@@ -573,6 +594,18 @@ function App() {
     setScreen(s)
     setTyped('')
     if (s === 'ranking') setPage(0)
+  }
+  const navigate = (s: Screen) => {
+    const path =
+      s === 'admin'
+        ? '/admin'
+        : s === 'draw'
+          ? '/draw'
+          : s === 'ranking'
+            ? '/ranking'
+            : '/'
+    if (location.pathname !== path) history.pushState({}, '', path)
+    go(s)
   }
   const begin = () => {
     if (!player.school.trim() || !player.name.trim()) return
@@ -605,6 +638,16 @@ function App() {
     return () => removeEventListener('resize', resize)
   }, [])
   React.useEffect(() => {
+    const pop = () => go(screenFromPath())
+    addEventListener('popstate', pop)
+    return () => removeEventListener('popstate', pop)
+  }, [])
+  React.useEffect(() => {
+    const blockPaste = (e: ClipboardEvent) => e.preventDefault()
+    addEventListener('paste', blockPaste)
+    return () => removeEventListener('paste', blockPaste)
+  }, [])
+  React.useEffect(() => {
     if (screen !== 'play') return
     input.current?.focus()
     const timer = setInterval(() => {
@@ -620,19 +663,19 @@ function App() {
     if (input.current) input.current.value = ''
   }, [station, screen])
   React.useEffect(() => {
-    if (screen === 'attract') return
-    const idle = setTimeout(() => go('attract'), 20000)
+    if (screen === 'attract' || screen === 'admin' || screen === 'draw') return
+    const idle = setTimeout(() => navigate('attract'), 20000)
     return () => clearTimeout(idle)
   }, [screen, typed, station, player])
   React.useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        go('attract')
+        navigate('attract')
         return
       }
       if (screen === 'attract' && e.key === 'Enter') go('mode')
       else if (screen === 'mode' && e.key === 'Enter') go('login')
-      else if (screen === 'result' && e.key === 'Enter') go('ranking')
+      else if (screen === 'result' && e.key === 'Enter') navigate('ranking')
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
@@ -650,13 +693,13 @@ function App() {
     const cpm = Math.round(completedStrokes.current / (time / 60))
     setResult({ cpm, time })
     go('result')
-    const { error } = await supabase.from('typing_records').insert({
-      player_name: player.name.trim(),
-      school_name: player.school.trim(),
-      cpm,
-      time_seconds: time,
-      grade: gradeOf(cpm).key,
-      mode: format,
+    const { error } = await supabase.rpc('submit_typing_record', {
+      p_player_name: player.name.trim(),
+      p_school_name: player.school.trim(),
+      p_cpm: cpm,
+      p_time_seconds: time,
+      p_grade: gradeOf(cpm).key,
+      p_mode: format,
     })
     if (error) {
       console.error('타자 기록 저장 실패:', error)
@@ -694,9 +737,10 @@ function App() {
   const grade = gradeOf(result.cpm)
   const paged = ranks.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE)
   const totalPages = Math.max(1, Math.ceil(ranks.length / PER_PAGE))
+  if (screen === 'draw') return <Draw />
   return (
     <main style={{ transform: `translate(-50%,-50%) scale(${scale})` }}>
-      <Header player={signedInPlayer} onHome={() => go('attract')} />
+      <Header player={signedInPlayer} onHome={() => navigate('attract')} />
       <AnimatePresence mode="wait">
         {screen === 'attract' && (
           <motion.section
@@ -710,12 +754,14 @@ function App() {
             <button className="cta start" onClick={() => go('mode')}>
               게임시작<kbd>↵</kbd>
             </button>
-            <button className="cta rank" onClick={() => go('ranking')}>
+            <button className="cta rank" onClick={() => navigate('ranking')}>
               순위보러 가기<kbd>↵</kbd>
             </button>
             <img className="heroSymbol" src="/assets/hero-symbol.png" alt="" />
           </motion.section>
         )}
+
+        {screen === 'admin' && <Admin />}
 
         {screen === 'mode' && (
           <motion.section
@@ -950,9 +996,7 @@ function App() {
                 </b>
               </div>
             </div>
-            <button className="cta finishCta" onClick={() => go('ranking')}>
-              순위표 확인하기<kbd>↵</kbd>
-            </button>
+            <button className="resultRankBtn" onClick={() => navigate('ranking')}>순위표 확인하기 →</button>
           </motion.section>
         )}
 
@@ -967,7 +1011,7 @@ function App() {
               <h2>명예의 전당</h2>
               <button
                 className="backBtn"
-                onClick={() => go(player.name ? 'mode' : 'attract')}
+                onClick={() => navigate(player.name ? 'mode' : 'attract')}
               >
                 ← 다시하기
               </button>
