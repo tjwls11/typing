@@ -663,11 +663,6 @@ function App() {
     if (input.current) input.current.value = ''
   }, [station, screen])
   React.useEffect(() => {
-    if (screen === 'attract' || screen === 'admin' || screen === 'draw') return
-    const idle = setTimeout(() => navigate('attract'), 20000)
-    return () => clearTimeout(idle)
-  }, [screen, typed, station, player])
-  React.useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         navigate('attract')
