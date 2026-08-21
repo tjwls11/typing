@@ -20,6 +20,13 @@
 
 .playCard{position:absolute;left:823px;top:116px;width:274px;height:410px;object-fit:contain;border-radius:16px;z-index:2;filter:drop-shadow(0 18px 30px rgba(28,28,28,.28))}
 
+.timerBox{position:absolute;left:823px;top:531px;width:277px;height:36px;z-index:3;background:var(--white);border:2px solid var(--black);box-shadow:4px 4px 0 var(--black);display:flex;align-items:center;justify-content:center}
+.timerBox b{font:700 20px 'IBM Plex Mono';letter-spacing:1px}
+.timerBox.urgent{background:#e0392b}
+.timerBox.urgent b{color:var(--white)}
+.timerBox.urgent{animation:timerPulse .6s ease-in-out infinite}
+@keyframes timerPulse{0%,100%{opacity:1}50%{opacity:.55}}
+
 .speedBox{position:absolute;left:823px;top:577px;width:277px;height:91px;z-index:3;background:var(--white);border:2px solid var(--black);box-shadow:6px 6px 0 var(--black);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .speedBox b{font:700 40px 'IBM Plex Mono';line-height:1}
 .speedBox b i{font-style:normal;font-size:14px;margin-left:6px;color:#8c847a}

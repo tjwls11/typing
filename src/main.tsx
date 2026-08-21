@@ -569,7 +569,7 @@ function App() {
     [typed, setTyped] = React.useState(''),
     [player, setPlayer] = React.useState<Player>({ school: '', name: '' }),
     [signedInPlayer, setSignedInPlayer] = React.useState<Player | null>(null),
-    [started, setStarted] = React.useState(Date.now()),
+    [started, setStarted] = React.useState<number | null>(null),
     [elapsed, setElapsed] = React.useState(0),
     [composing, setComposing] = React.useState(false),
     [scale, setScale] = React.useState(() =>
@@ -628,7 +628,7 @@ function App() {
     setElapsed(0)
     completedStrokes.current = 0
     finishing.current = false
-    setStarted(Date.now())
+    setStarted(null)
     go('play')
   }
   React.useEffect(() => {
@@ -651,6 +651,7 @@ function App() {
     if (screen !== 'play') return
     input.current?.focus()
     const timer = setInterval(() => {
+      if (started === null) return
       const secs = (Date.now() - started) / 1000
       setElapsed(secs)
       const timed = format === 'timeattack' || format === 'randomrush'
@@ -684,7 +685,7 @@ function App() {
   const finish = async () => {
     if (finishing.current) return
     finishing.current = true
-    const time = Math.round((Date.now() - started) / 10) / 100
+    const time = Math.round((Date.now() - (started ?? Date.now())) / 10) / 100
     const cpm = Math.round(completedStrokes.current / (time / 60))
     setResult({ cpm, time })
     go('result')
@@ -730,8 +731,9 @@ function App() {
   const remaining = Math.max(0, Math.ceil(60 - elapsed))
   const timed = format === 'timeattack' || format === 'randomrush'
   const grade = gradeOf(result.cpm)
-  const paged = ranks.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE)
-  const totalPages = Math.max(1, Math.ceil(ranks.length / PER_PAGE))
+  const listRanks = ranks.slice(3)
+  const paged = listRanks.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE)
+  const totalPages = Math.max(1, Math.ceil(listRanks.length / PER_PAGE))
   if (screen === 'draw') return <Draw />
   return (
     <main style={{ transform: `translate(-50%,-50%) scale(${scale})` }}>
@@ -889,6 +891,13 @@ function App() {
                 e.currentTarget.src = CARD
               }}
             />
+            {timed && (
+              <div className={'timerBox' + (remaining <= 10 ? ' urgent' : '')}>
+                <b>
+                  {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
+                </b>
+              </div>
+            )}
             <div className="speedBox">
               <b>
                 {liveCpm}
@@ -896,9 +905,8 @@ function App() {
               </b>
               <small>
                 {timed
-                  ? `남은시간 ${remaining}s`
-                  : `${String(station + 1).padStart(2, '0')} / ${order.length}`}{' '}
-                · {elapsed.toFixed(1)}s
+                  ? `${elapsed.toFixed(1)}s`
+                  : `${String(station + 1).padStart(2, '0')} / ${order.length} · ${elapsed.toFixed(1)}s`}
               </small>
             </div>
             <Plate
@@ -932,6 +940,7 @@ function App() {
               onChange={(e) => submit(e.target.value)}
               onKeyDown={(e) => {
                 if (!e.repeat) void playTypingSound(e.code)
+                if (started === null) setStarted(Date.now())
                 if (composing) return
                 if (e.key === 'Enter') {
                   e.preventDefault()
@@ -1061,7 +1070,7 @@ function App() {
                     key={`${r.name}-${r.cpm}-${i}`}
                   >
                     <span className="c1">
-                      {String(page * PER_PAGE + i + 1).padStart(2, '0')}
+                      {String(page * PER_PAGE + i + 4).padStart(2, '0')}
                     </span>
                     <span className="c2">{r.name}</span>
                     <span className="c3">{r.school}</span>
