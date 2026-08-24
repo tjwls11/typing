@@ -39,6 +39,8 @@
 .scratchFrame .scratchPrize{z-index:0!important}
 .scratchFrame .scratchPrize strong{max-width:94%;font-size:clamp(46px,7.5vw,88px);line-height:1.08}
 @media(max-width:700px){.scratchFrame .scratchPrize strong{font-size:42px}}
+.gachaReset{box-sizing:border-box;inline-size:62px;block-size:62px;min-width:62px;max-width:62px;min-height:62px;max-height:62px;aspect-ratio:1/1;padding:0;display:grid;place-items:center;line-height:1}
+@media(max-width:700px){.gachaReset{inline-size:54px;block-size:54px;min-width:54px;max-width:54px;min-height:54px;max-height:54px}}
 
 /* 추첨 상자: 뽑기공이 가득 찬 아크릴 큐브 (이미지) */
 .gradeBoxScreen{--cube-half:min(160px,31vw);position:absolute;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 54%,var(--pale),transparent 46%)}
