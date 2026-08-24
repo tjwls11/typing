@@ -3,9 +3,15 @@ import { createRoot } from 'react-dom/client'
 import { AnimatePresence, motion } from 'framer-motion'
 import { disassemble } from 'es-hangul'
 import { PROVINCES, MUNICIPALITIES, MAP_BOX, project } from './mapPaths'
-import { supabase } from './lib/supabase'
-import Admin from './Admin'
 import Draw from './Draw'
+import {
+  type Format,
+  type Rank,
+  fetchRanksOnlineFirst,
+  submitRecord,
+  pendingRecordCount,
+} from './lib/records'
+import { useOnline, startSyncLoop } from './lib/offline'
 import './style.css'
 import './motion.css'
 
@@ -17,23 +23,12 @@ type Screen =
   | 'result'
   | 'draw'
   | 'ranking'
-  | 'admin'
-type Format = 'complete' | 'timeattack' | 'randomrush' | 'sprint'
 type Player = { school: string; name: string }
 type Item = { name: string; xy: [number, number]; card: string }
 type School = Item & {
   city: string
   lat: number
   lng: number
-}
-type Rank = {
-  name: string
-  school: string
-  cpm: number
-  time: number
-  grade: string
-  mode: Format
-  date: string
 }
 const names =
   `가천대학교(글로벌)|가톨릭대학교(성심)|강남대학교|경기대학교|경북대학교|경상국립대학교|경성대학교|경희대학교|계명대학교|고려대학교(세종)|고려대학교(서울)|공주대학교(천안)|광운대학교|국립금오공과대학교|국립순천대학교|국립창원대학교|국민대학교|단국대학교(죽전)|대구대학교|덕성여자대학교|동국대학교|동덕여자대학교|동아대학교|명지대학교(인문)|명지대학교(자연)|백석대학교|삼육대학교|상명대학교(서울)|상명대학교(천안)|서강대학교|서경대학교|서울과학기술대학교|서울대학교|서울여자대학교|서울예술대학교|서일대학교|선문대학교|성결대학교|성공회대학교|성균관대학교|성신여자대학교|세종대학교|수원대학교|숙명여자대학교|순천향대학교|숭실대학교|신한대학교|연세대학교(미래)|연세대학교(서울)|연암공과대학교|영남대학교|을지대학교(성남)|이화여자대학교|인천대학교|인하대학교|전북대학교|제주대학교|중부대학교(고양)|중앙대학교|차의과학대학교|청주대학교|충남대학교|충북대학교|태재대학교|평택대학교|한국공학대학교|한국교통대(충주)|한국기술교육대|한국외대(글로벌)|한국외대(서울)|한국항공대|한남대학교|한동대학교|한림대학교|한밭대학교|한서대학교(서산)|한성대학교|한양대학교(ERICA)|호서대학교|홍익대학교(서울)`.split(
@@ -241,34 +236,18 @@ const grades = [
 const gradeOf = (cpm: number) =>
   grades.find((g) => cpm >= g.min) || grades[grades.length - 1]
 
-
-const PER_PAGE = 10,
-  MAX_RANKS = 200
-const fetchRanks = async (): Promise<Rank[]> => {
-  const { data, error } = await supabase
-    .from('typing_records')
-    .select('player_name,school_name,cpm,time_seconds,grade,mode,created_at')
-    .order('cpm', { ascending: false })
-    .order('created_at', { ascending: true })
-    .limit(MAX_RANKS)
-  if (error) throw error
-  return (data ?? []).map((row) => ({
-    name: row.player_name,
-    school: row.school_name,
-    cpm: row.cpm,
-    time: Number(row.time_seconds),
-    grade: row.grade,
-    mode: (row.mode ?? 'complete') as Format,
-    date: new Date(row.created_at).toLocaleDateString('ko-KR'),
-  }))
-}
+const PER_PAGE = 10
 
 function Header({
   player,
   onHome,
+  online,
+  pending,
 }: {
   player: Player | null
   onHome: () => void
+  online: boolean
+  pending: number
 }) {
   return (
     <header>
@@ -281,6 +260,14 @@ function Header({
         <img className="logo" src="/assets/likelion-symbol.png" alt="" />
         <span className="brand">LIKELION</span>
       </button>
+      {(!online || pending > 0) && (
+        <div className="statusBadges">
+          {!online && <span className="offlineBadge">오프라인</span>}
+          {pending > 0 && (
+            <span className="offlineBadge">동기화 대기 {pending}</span>
+          )}
+        </div>
+      )}
       {player && (
         <span className="player">
           {player.school} / {player.name}
@@ -555,13 +542,11 @@ function Plate({
 
 const screenFromPath = (): Screen => {
   const path = location.pathname.replace(/\/$/, '')
-  return path === '/admin'
-    ? 'admin'
-    : path === '/draw'
-      ? 'draw'
-      : path === '/ranking'
-        ? 'ranking'
-        : 'attract'
+  return path === '/draw'
+    ? 'draw'
+    : path === '/ranking'
+      ? 'ranking'
+      : 'attract'
 }
 function App() {
   const [screen, setScreen] = React.useState<Screen>(screenFromPath),
@@ -585,6 +570,15 @@ function App() {
     finishing = React.useRef(false),
     completedStrokes = React.useRef(0)
   const playTypingSound = useTypingSound()
+  const online = useOnline()
+  const [pending, setPending] = React.useState(0)
+  React.useEffect(() => {
+    startSyncLoop()
+    const tick = () => setPending(pendingRecordCount())
+    tick()
+    const timer = setInterval(tick, 5000)
+    return () => clearInterval(timer)
+  }, [])
   const schoolQuery = player.school.trim()
   const schoolMatches = schoolQuery
     ? schools.filter((s) => s.name.includes(schoolQuery)).slice(0, 8)
@@ -597,13 +591,7 @@ function App() {
   }
   const navigate = (s: Screen) => {
     const path =
-      s === 'admin'
-        ? '/admin'
-        : s === 'draw'
-          ? '/draw'
-          : s === 'ranking'
-            ? '/ranking'
-            : '/'
+      s === 'draw' ? '/draw' : s === 'ranking' ? '/ranking' : '/'
     if (location.pathname !== path) history.pushState({}, '', path)
     go(s)
   }
@@ -678,10 +666,10 @@ function App() {
   }, [screen])
   React.useEffect(() => {
     if (screen !== 'ranking') return
-    void fetchRanks()
-      .then(setRanks)
-      .catch((error) => console.error('랭킹 조회 실패:', error))
+    void fetchRanksOnlineFirst().then(setRanks)
   }, [screen])
+  /* submitRecord는 오프라인이어도 로컬에 바로 반영하고 대기열에 남겨두므로
+     여기선 실패를 신경 쓸 필요 없이 반환된 최신 순위표를 그대로 쓰면 된다 */
   const finish = async () => {
     if (finishing.current) return
     finishing.current = true
@@ -689,23 +677,16 @@ function App() {
     const cpm = Math.round(completedStrokes.current / (time / 60))
     setResult({ cpm, time })
     go('result')
-    const { error } = await supabase.rpc('submit_typing_record', {
-      p_player_name: player.name.trim(),
-      p_school_name: player.school.trim(),
-      p_cpm: cpm,
-      p_time_seconds: time,
-      p_grade: gradeOf(cpm).key,
-      p_mode: format,
-    })
-    if (error) {
-      console.error('타자 기록 저장 실패:', error)
-      return
-    }
-    try {
-      setRanks(await fetchRanks())
-    } catch (error) {
-      console.error('랭킹 조회 실패:', error)
-    }
+    setRanks(
+      await submitRecord({
+        p_player_name: player.name.trim(),
+        p_school_name: player.school.trim(),
+        p_cpm: cpm,
+        p_time_seconds: time,
+        p_grade: gradeOf(cpm).key,
+        p_mode: format,
+      }),
+    )
   }
   const submit = (value: string, force = false) => {
     if ((!composing || force) && value === target.name) {
@@ -737,7 +718,12 @@ function App() {
   if (screen === 'draw') return <Draw />
   return (
     <main style={{ transform: `translate(-50%,-50%) scale(${scale})` }}>
-      <Header player={signedInPlayer} onHome={() => navigate('attract')} />
+      <Header
+        player={signedInPlayer}
+        onHome={() => navigate('attract')}
+        online={online}
+        pending={pending}
+      />
       <AnimatePresence mode="wait">
         {screen === 'attract' && (
           <motion.section
@@ -757,8 +743,6 @@ function App() {
             <img className="heroSymbol" src="/assets/hero-symbol.png" alt="" />
           </motion.section>
         )}
-
-        {screen === 'admin' && <Admin />}
 
         {screen === 'mode' && (
           <motion.section
@@ -894,7 +878,8 @@ function App() {
             {timed && (
               <div className={'timerBox' + (remaining <= 10 ? ' urgent' : '')}>
                 <b>
-                  {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
+                  {Math.floor(remaining / 60)}:
+                  {String(remaining % 60).padStart(2, '0')}
                 </b>
               </div>
             )}
@@ -1000,7 +985,12 @@ function App() {
                 </b>
               </div>
             </div>
-            <button className="resultRankBtn" onClick={() => navigate('ranking')}>순위표 확인하기 →</button>
+            <button
+              className="resultRankBtn"
+              onClick={() => navigate('ranking')}
+            >
+              순위표 확인하기 →
+            </button>
           </motion.section>
         )}
 

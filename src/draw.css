@@ -1,100 +1,78 @@
-/* /draw — 아이패드(세로 기준)용 쿠지 뽑기 화면. 1920×1080 고정 캔버스를 쓰지 않고
-   뷰포트에 맞춰 유동적으로 배치되며, 아래 미디어쿼리로 화면 크기·방향에 대응한다. */
-.kujiApp{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--base);color:var(--black);font-family:'Noto Sans KR',sans-serif;overflow:hidden;touch-action:pan-y}
+.gacha{--ink:#71544b;position:fixed;width:100vw;height:100dvh;min-width:0;min-height:0;inset:0;left:0;top:0;transform:none!important;overflow:hidden;background:#f8f5ee;color:var(--ink);font-family:'Noto Sans KR',sans-serif;user-select:none}
+.gachaTop{position:absolute;inset:0 0 auto;width:auto;height:100px;z-index:300;display:flex;align-items:center;justify-content:center;border:0;background:rgba(248,245,238,.92)}
+.gachaTop p{margin:0;font:900 16px 'IBM Plex Mono',monospace;letter-spacing:1.5px;color:#ad9b93}.gachaHome{position:absolute;left:20px;top:20px;height:50px;padding:0 20px;border:0;border-radius:28px;background:#eb5b47;color:white;font-size:26px;box-shadow:0 4px 0 rgba(113,84,75,.16)}.gachaHome b{font-size:16px;vertical-align:3px;margin-left:5px}.gachaTools{position:absolute;right:20px;display:flex;gap:9px}.gachaTools i{width:49px;height:49px;display:grid;place-items:center;border-radius:50%;background:#f3e3cb;color:var(--ink);font:900 22px/1 sans-serif;font-style:normal}.gachaTools .shareIcon{background:#eb5b47;color:white;font-size:13px}
+.gachaGrades{display:none}
+.gachaBoard{position:absolute;inset:78px 0 0;overflow:hidden;touch-action:none}.pileShadow{position:absolute;left:50%;top:53%;width:min(820px,66vw);height:42%;transform:translate(-50%,-50%) rotate(-2deg);background:#f3e2a9;border-radius:42% 55% 46% 50%;opacity:.85}
+.drawTicket{position:absolute;width:clamp(104px,13vw,176px);aspect-ratio:1.72;transform-origin:center;border:5px solid var(--ink);border-radius:12px;background:var(--ticket);box-shadow:0 7px 0 rgba(113,84,75,.18);cursor:pointer;translate:-50% -50%;padding:0}.drawTicket>span{position:absolute;inset:13% 9%;border-radius:7px;background:var(--ticket-pale);clip-path:polygon(0 0,7% 0,7% 4%,13% 4%,13% 0,20% 0,20% 4%,27% 4%,27% 0,73% 0,73% 4%,80% 4%,80% 0,87% 0,87% 4%,93% 4%,93% 0,100% 0,100% 100%,93% 100%,93% 96%,87% 96%,87% 100%,80% 100%,80% 96%,20% 96%,20% 100%,13% 100%,13% 96%,7% 96%,7% 100%,0 100%)}.drawTicket>b{position:absolute;left:50%;top:50%;translate:-50% -50%;width:36%;height:68%;background-image:url('/assets/gacha-flower.png');background-size:contain;background-position:center;background-repeat:no-repeat}
+.ticketOpenScene{position:absolute;z-index:220;left:50%;top:48%;width:min(900px,92vw);height:280px;translate:-50% -50%;touch-action:none}.ticketSleeve{position:absolute;z-index:3;left:4%;top:50%;width:54%;height:72%;transform:translateY(-50%);border:7px solid var(--ink);border-radius:14px 5px 5px 14px;background:#dc7dba;box-shadow:0 8px 0 rgba(113,84,75,.18)}.sleeveWindow{position:absolute;inset:12% 7%;overflow:hidden;background:#fff;border-radius:5px 30px 30px 5px;clip-path:polygon(0 0,7% 0,7% 4%,14% 4%,14% 0,21% 0,21% 4%,28% 4%,28% 0,72% 0,72% 4%,79% 4%,79% 0,86% 0,86% 4%,93% 4%,93% 0,100% 0,100% 100%,93% 100%,93% 96%,86% 96%,86% 100%,79% 100%,79% 96%,21% 96%,21% 100%,14% 100%,14% 96%,7% 96%,7% 100%,0 100%)}.sleeveWindow:before{content:'';position:absolute;left:-18px;top:50%;width:50px;height:50px;transform:translateY(-50%);border-radius:50%;background:#dc7dba}.sleeveWindow span{position:absolute;right:0;top:0;width:25px;height:100%;background:linear-gradient(90deg,transparent,rgba(113,84,75,.15))}.sleeveShade{position:absolute;right:0;top:0;width:10%;height:100%;background:rgba(113,84,75,.13)}
+.innerTicket{position:absolute;z-index:2;left:42%;top:50%;width:38%;height:62%;display:flex;align-items:center;transform:translateY(-50%);border:7px solid var(--ink);border-radius:3px 36px 36px 3px;background:#303030;box-shadow:0 8px 0 rgba(113,84,75,.25);cursor:grab;touch-action:none}.innerTicket:active{cursor:grabbing}.innerTicket:before,.innerTicket:after{content:'';position:absolute;left:-4px;right:9%;height:13px;background:#fff}.innerTicket:before{top:-3px;border-top:10px solid #4164b8}.innerTicket:after{bottom:-3px;border-bottom:10px solid #777}.ticketQuestion{position:relative;z-index:2;margin-left:25px;width:68px;height:76px;display:grid;place-items:center;background:white;color:#171717;font:1000 52px/1 sans-serif}.ticketLines{position:relative;z-index:2;flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 24px}.ticketLines i{height:13px;border-radius:8px;background:#aaa}.ticketLines i:nth-child(4),.ticketLines i:nth-child(5){transform:translateX(18px)}.ticketPrize{position:relative;z-index:4;width:calc(100% - 34px);padding:10px 17px;color:#fff;text-align:center;overflow:hidden}.ticketPrize small{display:block;margin-bottom:8px;color:#b9c9ff;font-size:12px;font-weight:900}.ticketPrize strong{display:block;font-size:clamp(17px,2.4vw,30px);line-height:1.15;word-break:keep-all;text-shadow:0 3px rgba(0,0,0,.25)}.innerTicket>b{position:absolute;right:-17px;top:50%;width:44px;height:80px;transform:translateY(-50%);border-radius:0 50% 50% 0;background:#303030}.pullArrow{position:absolute;z-index:5;left:58%;top:-14px;color:#e52525;font:900 72px/1 sans-serif;transform:rotate(-8deg)}.ticketOpenScene>p{position:absolute;left:50%;bottom:-10px;translate:-50% 0;margin:0;color:#9b8981;font-size:15px;font-weight:900;white-space:nowrap}
+.confirmBar{position:absolute;z-index:250;left:50%;bottom:42px;translate:-50% 0;display:flex;gap:18px}.confirmBar button,.prizeCard button{height:70px;padding:0 34px;border:6px solid var(--ink);border-radius:38px;background:#fff;color:var(--ink);font-size:20px;font-weight:900;box-shadow:0 7px 0 rgba(113,84,75,.25);cursor:pointer}.confirmBar .openButton,.prizeCard button{background:#eb5b47;color:white}.confirmBar button:disabled{opacity:.38;cursor:not-allowed}
+.gachaActions{position:absolute;right:24px;bottom:20px;z-index:330;display:flex;align-items:flex-end;gap:10px}.round{width:70px;height:70px;border:5px solid var(--ink);border-radius:50%;font-weight:900;font-size:16px;box-shadow:0 6px 0 rgba(113,84,75,.22);cursor:pointer}.round small{display:block;margin-top:1px;font-size:8px}.setup{background:#f6c941;color:var(--ink)}.shuffle{background:#55aaf0;color:#fff}.pick{width:78px;height:78px;background:#eb5b47;color:#fff}.gachaReset{position:absolute;z-index:330;left:20px;bottom:20px;width:68px;height:68px;border:5px solid var(--ink);border-radius:50%;background:white;color:var(--ink);font-size:38px;box-shadow:0 5px 0 rgba(113,84,75,.2)}
+.result{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:rgba(248,245,238,.88);perspective:1000px}.resultBurst{position:absolute;width:850px;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 0deg,var(--pale) 0 7deg,transparent 7deg 17deg);animation:resultSpin 12s linear infinite;opacity:.7}.result>i{position:absolute;width:12px;height:22px;border-radius:3px}.prizeCard{position:relative;width:min(520px,80vw);min-height:330px;padding:48px 35px 35px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;border:7px solid var(--ink);border-radius:24px;background:var(--accent);color:white;box-shadow:18px 18px 0 var(--ink);text-align:center}.prizeCard small{font-size:18px;font-weight:900}.prizeCard strong{font-size:clamp(34px,5vw,62px);line-height:1.15;text-shadow:0 4px rgba(113,84,75,.24)}.prizeCard em{position:absolute;right:-28px;top:-30px;padding:12px 18px;background:#ffe088;color:var(--ink);border:4px solid var(--ink);transform:rotate(8deg);font-style:normal;font-weight:1000}.prizeCard button{height:58px;margin-top:12px}.gachaMessage{position:absolute;z-index:600;left:50%;bottom:18px;transform:translateX(-50%);margin:0;padding:10px 18px;border-radius:18px;background:#fff;color:#d34835;font-weight:900}
+@keyframes resultSpin{to{transform:rotate(360deg)}}
+@media(max-width:700px){.gachaTop{height:78px}.gachaBoard{inset:68px 0 0}.drawTicket{width:104px;border-width:4px}.pileShadow{width:84vw;height:36%}.gachaActions{right:12px;bottom:12px}.round{width:59px;height:59px;border-width:4px;font-size:14px}.pick{width:65px;height:65px}.gachaReset{width:58px;height:58px;left:12px;bottom:12px}.confirmBar{bottom:55px}.confirmBar button{height:60px;padding:0 25px}.gachaTop p{display:none}.gachaTools{display:none}.gachaHome{left:12px;top:14px}}
+@media(max-width:700px){.ticketOpenScene{width:92vw;height:210px;top:45%}.ticketSleeve{left:2%;width:55%;height:62%;border-width:5px}.innerTicket{left:42%;width:38%;height:54%;border-width:5px}.ticketQuestion{width:42px;height:54px;margin-left:12px;font-size:34px}.ticketLines{gap:5px;padding:0 10px}.ticketLines i{height:8px}.ticketPrize{width:calc(100% - 12px);padding:7px 6px}.ticketPrize small{margin-bottom:4px;font-size:8px}.ticketPrize strong{font-size:14px}.innerTicket:before{border-top-width:7px}.innerTicket:after{border-bottom-width:7px}.pullArrow{font-size:50px;top:5px}.ticketOpenScene>p{bottom:5px;font-size:12px}}
 
-.kujiHeader{display:flex;align-items:baseline;gap:10px;padding:24px 24px 14px;border-bottom:3px solid var(--black);flex-shrink:0}
-.kujiLogo{font:900 22px 'Noto Sans KR';letter-spacing:-1px;color:var(--orange)}
-.kujiHeader small{font:700 11px 'IBM Plex Mono';letter-spacing:3px;color:var(--mono-muted)}
+/* 선택한 쿠지 자체를 잡아 뜯는 화면 */
+.ticketOpenScene .ticketSleeve{left:8%;width:58%;height:72%;z-index:3;background:var(--ticket,#dc7dba)}
+.ticketOpenScene .sleeveWindow{display:flex;align-items:center;justify-content:center;background:#fffaf1;clip-path:none;border-radius:7px}
+.hiddenPrize{position:static!important;width:auto!important;height:auto!important;background:none!important;color:var(--accent);font:1000 64px/1 'IBM Plex Mono',monospace}
+.revealedPrize{position:relative;z-index:2;width:90%;color:var(--ink);text-align:center}
+.revealedPrize small{display:block;margin-bottom:10px;color:var(--accent);font-size:12px;font-weight:1000}
+.revealedPrize strong{display:block;font-size:clamp(20px,3vw,38px);line-height:1.12;word-break:keep-all}
+.ticketOpenScene .innerTicket{left:8%;width:58%;height:72%;z-index:4;overflow:visible;border-radius:14px;background:var(--accent);box-shadow:0 8px 0 rgba(113,84,75,.22)}
+.ticketOpenScene .innerTicket:before,.ticketOpenScene .innerTicket:after,.ticketOpenScene .innerTicket>b{display:none}
+.tearPaperFace{position:absolute;inset:11% 7%;display:grid;place-items:center;border-radius:7px 26px 26px 7px;background:#fffaf1;clip-path:polygon(0 0,96% 0,100% 5%,97% 10%,100% 15%,97% 20%,100% 25%,97% 30%,100% 35%,97% 40%,100% 45%,97% 50%,100% 55%,97% 60%,100% 65%,97% 70%,100% 75%,97% 80%,100% 85%,97% 90%,100% 95%,96% 100%,0 100%)}
+.tearPaperFace:before{content:'';position:absolute;left:-22px;top:50%;width:48px;height:48px;translate:0 -50%;border-radius:50%;background:var(--accent)}
+.tearPaperFace span{color:var(--accent);font:1000 58px/1 'IBM Plex Mono',monospace}
+.tornEdge{position:absolute;right:-5px;top:8%;bottom:8%;width:12px;background:repeating-linear-gradient(to bottom,#fffaf1 0 7px,transparent 7px 13px);filter:drop-shadow(2px 0 0 var(--ink));pointer-events:none}
+.ticketOpenScene .pullArrow{left:48%}
+@media(max-width:700px){.ticketOpenScene .ticketSleeve,.ticketOpenScene .innerTicket{left:7%;width:58%;height:62%}.hiddenPrize{font-size:42px}.revealedPrize small{font-size:8px;margin-bottom:5px}.revealedPrize strong{font-size:16px}.tearPaperFace span{font-size:40px}.tornEdge{width:8px}}
 
-.kujiTabs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:20px 20px 0;flex-shrink:0}
-.kujiTab{position:relative;height:64px;border:2px solid var(--black);background:var(--white);font:900 18px 'Noto Sans KR';box-shadow:4px 4px 0 var(--black);cursor:pointer;transition:transform .15s ease}
-.kujiTab.on{background:linear-gradient(135deg,var(--orange),#ff8a3d);color:var(--white)}
-.kujiTab.out{opacity:.45;cursor:not-allowed}
-.kujiTab em{position:absolute;right:8px;top:6px;font:700 9px 'IBM Plex Mono';font-style:normal;letter-spacing:1px;color:inherit}
+.scratchScene{position:absolute;z-index:230;left:50%;top:48%;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:15px}.scratchTitle{color:var(--ink);font-size:16px;font-weight:1000}.scratchFrame{position:relative;overflow:hidden;border:7px solid var(--ink);border-radius:22px;background:var(--accent);box-shadow:14px 14px 0 rgba(113,84,75,.35)}.scratchFrame>div{position:relative!important;width:100%!important;height:100%!important}.scratchCanvas{position:absolute!important;inset:0;z-index:4;width:100%!important;height:100%!important;cursor:crosshair;touch-action:none}.scratchPrize{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--accent);color:#fff;text-align:center}.scratchPrize:before{content:'';position:absolute;inset:-50%;background:repeating-conic-gradient(rgba(255,255,255,.18) 0 8deg,transparent 8deg 20deg);animation:resultSpin 14s linear infinite}.scratchPrize small,.scratchPrize strong{position:relative;z-index:1}.scratchPrize small{font-size:16px;font-weight:1000}.scratchPrize strong{max-width:90%;font-size:clamp(30px,5vw,58px);line-height:1.12;word-break:keep-all;text-shadow:0 4px rgba(0,0,0,.18)}.scratchScene>p{margin:0;color:#9b8981;font-size:14px;font-weight:900}
+@media(max-width:700px){.scratchScene{top:45%;gap:11px}.scratchTitle{font-size:13px}.scratchFrame{border-width:5px;border-radius:15px;box-shadow:8px 8px 0 rgba(113,84,75,.35)}.scratchPrize{gap:8px}.scratchPrize small{font-size:11px}.scratchPrize strong{font-size:27px}.scratchScene>p{font-size:12px}.confirmBar{bottom:42px}}
 
-.kujiStage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden}
+/* 라이브러리의 인라인 z-index보다 우선해 결과를 은색 Canvas 아래에 고정한다. */
+.scratchFrame .ScratchCard__Container{position:relative!important;isolation:isolate}
+.scratchFrame .ScratchCard__Result{position:absolute!important;inset:0!important;z-index:0!important}
+.scratchFrame .ScratchCard__Canvas{position:absolute!important;inset:0!important;z-index:10!important}
+.scratchFrame .scratchPrize{z-index:0!important}
 
-.kujiGlow{position:absolute;width:120vmin;height:120vmin;border-radius:50%;pointer-events:none;filter:blur(40px);opacity:.55;animation:kujiGlowPulse 4s ease-in-out infinite;z-index:0}
-.kujiGlow.normal{background:radial-gradient(circle,rgba(255,96,0,.25),transparent 65%)}
-.kujiGlow.rare{background:radial-gradient(circle,rgba(61,139,255,.28),transparent 65%)}
-.kujiGlow.epic{background:radial-gradient(circle,rgba(255,224,102,.35),transparent 65%)}
-.kujiGlow.legendary{background:radial-gradient(circle,rgba(255,96,0,.4),rgba(255,46,107,.22) 45%,transparent 70%)}
-@keyframes kujiGlowPulse{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:.7;transform:scale(1.08)}}
-
-.kujiTicket{position:relative;z-index:1;width:min(560px,86vw);aspect-ratio:3/4;max-height:70vh}
-
-.kujiTicketBack{position:absolute;inset:0;z-index:1;overflow:hidden;display:flex;align-items:center;justify-content:center;border:3px solid var(--black);box-shadow:12px 12px 0 var(--orange)}
-.kujiTicketBack.normal{background:linear-gradient(150deg,#ffffff,#f1e9db)}
-.kujiTicketBack.rare{background:linear-gradient(150deg,#eef6ff,#cfe6ff);box-shadow:12px 12px 0 #3d8bff}
-.kujiTicketBack.epic{background:linear-gradient(150deg,var(--yellow),#ffb347)}
-.kujiTicketBack.legendary{background:linear-gradient(150deg,#ff7a1a,#ff2e6b);color:var(--white);box-shadow:12px 12px 0 var(--black)}
-
-.kujiRays{position:absolute;inset:-60%;z-index:0;background:conic-gradient(from 0deg,rgba(255,255,255,.55) 0deg 6deg,transparent 6deg 26deg);animation:kujiSpinRays 9s linear infinite;pointer-events:none;mix-blend-mode:overlay}
-@keyframes kujiSpinRays{to{transform:rotate(360deg)}}
-
-.kujiTicketBackContent{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:32px;width:100%}
-.kujiTicketBackContent small{font:700 13px 'IBM Plex Mono';letter-spacing:3px;opacity:.75}
-.kujiTicketBackContent strong{font:900 40px/1.3 'Noto Sans KR';letter-spacing:-1px;word-break:keep-all}
-
-.kujiWinWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px}
-.kujiWinWrap strong{text-shadow:0 4px 0 rgba(0,0,0,.12)}
-
-.kujiLastOne{position:absolute;top:-56px;right:-28px;padding:10px 16px;background:var(--black);color:var(--white);font:900 13px 'IBM Plex Mono';letter-spacing:2px;transform:rotate(8deg);box-shadow:4px 4px 0 var(--orange);animation:kujiLastOnePulse 1s ease-in-out infinite}
-@keyframes kujiLastOnePulse{0%,100%{transform:rotate(8deg) scale(1)}50%{transform:rotate(8deg) scale(1.08)}}
-
-.kujiConfettiPiece{position:absolute;top:50%;left:50%;width:9px;height:15px;border-radius:2px;background:var(--bg);z-index:1;pointer-events:none;animation:kujiConfettiBurst .95s cubic-bezier(.15,.8,.3,1) var(--delay) forwards;opacity:0}
-@keyframes kujiConfettiBurst{
-  0%{transform:translate(-50%,-50%) rotate(0deg) scale(1);opacity:0}
-  8%{opacity:1}
-  100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) rotate(var(--rot)) scale(.4);opacity:0}
+/* 추첨 상자: 뽑기공이 가득 찬 아크릴 큐브 (이미지) */
+.gradeBoxScreen{position:absolute;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 54%,var(--pale),transparent 46%)}
+.gradeCube{position:relative;width:min(320px,62vw);aspect-ratio:1/1;cursor:pointer;touch-action:pan-y;filter:drop-shadow(0 16px 0 rgba(113,84,75,.16));transition:transform .15s ease}
+.gradeCube:hover{transform:translateY(-5px)}
+.gradeCube:active{transform:translateY(1px)}
+.cubeArt{position:absolute;inset:0;background-image:url('/assets/gacha-box.png');background-size:contain;background-position:center;background-repeat:no-repeat}
+.cubeLabel{position:absolute;left:50%;top:0;translate:-50% -115%;display:flex;align-items:baseline;gap:6px;padding:8px 18px;border-radius:16px;border:4px solid var(--ink);background:var(--accent);box-shadow:0 4px 0 rgba(113,84,75,.2);white-space:nowrap}
+.cubeLabel strong{font-size:16px;font-weight:1000;color:#fff}
+.cubeLabel small{font-size:11px;font-weight:900;color:#fff;opacity:.85}
+.gradeCube>p{position:absolute;left:50%;bottom:-30px;translate:-50% 0;margin:0;padding:12px 22px;border-radius:22px;background:var(--ink);color:#fffaf1;font-size:14px;font-weight:900;white-space:nowrap;box-shadow:0 5px 0 rgba(113,84,75,.18)}
+.boxArrow{position:absolute;top:50%;width:64px;height:64px;translate:0 -50%;border:5px solid var(--ink);border-radius:50%;background:#fff;color:var(--ink);font-size:42px;line-height:1;box-shadow:0 6px rgba(113,84,75,.2);cursor:pointer}
+.boxArrow.left{left:6%}.boxArrow.right{right:6%}
+.gradeDots{position:absolute;left:50%;bottom:-82px;translate:-50% 0;display:flex;gap:10px}
+.gradeDots i{width:10px;height:10px;border-radius:50%;background:#d9cfc4}
+.gradeDots i.on{width:26px;border-radius:8px;background:var(--accent)}
+@media(max-width:700px){
+  .gradeCube{width:68vw}
+  .cubeLabel{padding:6px 14px;border-width:3px}
+  .cubeLabel strong{font-size:14px}
+  .cubeLabel small{font-size:9px}
+  .boxArrow{width:50px;height:50px;border-width:4px;font-size:32px}
+  .boxArrow.left{left:1%}.boxArrow.right{right:1%}
+  .gradeCube>p{bottom:-24px;font-size:12px;padding:9px 16px}
+  .gradeDots{bottom:-66px}
 }
-
-.kujiSpinner{width:56px;height:56px;border:6px solid rgba(0,0,0,.15);border-top-color:var(--orange);border-radius:50%;animation:kujiSpin .8s linear infinite}
-@keyframes kujiSpin{to{transform:rotate(360deg)}}
-
-.kujiConfirm{margin-top:8px;height:56px;padding:0 32px;border:2px solid var(--black);background:var(--black);color:var(--white);font:900 16px 'Noto Sans KR';cursor:pointer}
-
-.kujiTicketFront{position:absolute;inset:0;z-index:2;overflow:hidden;display:flex;border:3px solid var(--black);background:repeating-linear-gradient(135deg,var(--white),var(--white) 14px,#efe9df 14px,#efe9df 28px);box-shadow:12px 12px 0 var(--black);cursor:grab;touch-action:pan-y;animation:kujiPulseGlow 2.4s ease-in-out infinite}
-.kujiTicketFront:active{cursor:grabbing}
-.kujiTicketFront.disabled{cursor:not-allowed;opacity:.5;animation:none}
-@keyframes kujiPulseGlow{0%,100%{box-shadow:12px 12px 0 var(--black),0 0 0 0 rgba(255,96,0,.35)}50%{box-shadow:12px 12px 0 var(--black),0 0 0 14px rgba(255,96,0,0)}}
-
-.kujiTicketFront::after{content:'';position:absolute;top:-40%;left:-60%;width:60%;height:180%;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.75) 45%,transparent 70%);animation:kujiShine 3.2s ease-in-out infinite;pointer-events:none}
-@keyframes kujiShine{0%{transform:translateX(-40%)}55%,100%{transform:translateX(260%)}}
-
-.kujiTicketFrontInner{margin:auto;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:24px;pointer-events:none}
-.kujiTicketFrontInner small{font:700 12px 'IBM Plex Mono';letter-spacing:3px;color:var(--orange)}
-.kujiMark{font:900 96px 'IBM Plex Mono';line-height:1}
-.kujiTicketFrontInner p{margin:0;font:700 16px 'Noto Sans KR'}
-.kujiArrow{font:900 22px 'IBM Plex Mono';color:var(--orange);animation:kujiNudge 1.4s ease-in-out infinite}
-@keyframes kujiNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
-
-.kujiMessage{position:relative;z-index:1;margin:0;padding:0 24px 20px;text-align:center;font:700 14px 'Noto Sans KR';color:#b52a20;flex-shrink:0}
-
-/* 아이패드 세로 대형(1024px 이상, 예: iPad Pro 12.9" 세로) */
-@media (min-width:900px){
-  .kujiTabs{grid-template-columns:repeat(4,1fr)}
-  .kujiTab{height:76px;font-size:20px}
-  .kujiTicket{width:min(620px,60vw)}
-  .kujiTicketBackContent strong{font-size:48px}
-  .kujiMark{font-size:112px}
+/* 상품 리스트 */
+.gachaListBtn{position:absolute;right:20px;top:20px;z-index:301;height:50px;padding:0 20px;display:flex;align-items:center;gap:6px;border:0;border-radius:28px;background:#55aaf0;color:#fff;font-size:20px;box-shadow:0 4px 0 rgba(113,84,75,.16);cursor:pointer}
+.gachaListBtn b{font-size:14px;font-weight:900}
+.gachaTools{right:140px}
+.prizeListOverlay{position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;padding:28px;background:rgba(43,30,22,.6)}
+.prizeListImg{max-width:min(640px,92vw);max-height:88vh;border:6px solid var(--ink);border-radius:20px;background:#fff;box-shadow:14px 14px 0 rgba(113,84,75,.3);object-fit:contain}
+.prizeListImgFallback{width:min(400px,80vw);aspect-ratio:1;display:grid;place-items:center;padding:24px;text-align:center;color:#a8998d;font-weight:800;font-size:14px}
+.prizeListClose{position:absolute;top:116px;right:24px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:18px;cursor:pointer;box-shadow:0 4px 0 rgba(113,84,75,.2)}
+@media(max-width:700px){
+  .gachaListBtn{right:12px;top:14px;height:44px;padding:0 14px;font-size:17px}
+  .prizeListClose{top:88px;right:16px;width:38px;height:38px;font-size:15px}
 }
-
-/* 회전 등으로 가로가 되었을 때를 위한 보조 레이아웃 */
-@media (orientation:landscape){
-  .kujiApp{flex-direction:row}
-  .kujiHeader{flex-direction:column;align-items:flex-start;border-bottom:0;border-right:3px solid var(--black);width:220px}
-  .kujiTabs{grid-template-columns:1fr;width:220px;padding:0 20px}
-  .kujiStage{flex:1}
-  .kujiTicket{aspect-ratio:4/5;width:min(480px,60vh)}
-}
-
-/* 작은 화면(휴대폰 폭) 안전망 */
-@media (max-width:400px){
-  .kujiMark{font-size:72px}
-  .kujiTicketBackContent strong{font-size:30px}
-}
-
-@media (prefers-reduced-motion:reduce){
-  .kujiGlow,.kujiRays,.kujiTicketFront,.kujiTicketFront::after,.kujiArrow,.kujiLastOne{animation:none}
-}
+@media(prefers-reduced-motion:reduce){.resultBurst{animation:none}}
