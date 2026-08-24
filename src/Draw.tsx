@@ -350,7 +350,7 @@ export default function Draw() {
         >
           ‹ <b>홈</b>
         </button>
-        <p>CLICK CARD TO OPEN</p>
+
         <button
           className="gachaListBtn"
           onClick={() => setShowList(true)}
@@ -358,11 +358,6 @@ export default function Draw() {
         >
           ☰ <b>상품</b>
         </button>
-        <div className="gachaTools" aria-hidden="true">
-          <i>?</i>
-          <i>♪</i>
-          <i className="shareIcon">●</i>
-        </div>
       </header>
 
       <nav className="gachaGrades" aria-label="등급 선택" aria-hidden="true">
