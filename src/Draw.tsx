@@ -559,13 +559,7 @@ export default function Draw() {
                 >
                   <div className="scratchPrize">
                     {outcome ? (
-                      <>
-                        <small>
-                          {outcome.lastOne ? 'LAST ONE · ' : ''}
-                          {activeGrade.ko} 상품
-                        </small>
-                        <strong>{displayPrizeName(outcome.name)}</strong>
-                      </>
+                      <strong>{displayPrizeName(outcome.name)}</strong>
                     ) : null}
                   </div>
                 </ScratchCard>

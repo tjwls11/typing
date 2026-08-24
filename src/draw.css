@@ -37,9 +37,11 @@
 .scratchFrame .ScratchCard__Result{position:absolute!important;inset:0!important;z-index:0!important}
 .scratchFrame .ScratchCard__Canvas{position:absolute!important;inset:0!important;z-index:10!important}
 .scratchFrame .scratchPrize{z-index:0!important}
+.scratchFrame .scratchPrize strong{max-width:94%;font-size:clamp(46px,7.5vw,88px);line-height:1.08}
+@media(max-width:700px){.scratchFrame .scratchPrize strong{font-size:42px}}
 
 /* 추첨 상자: 뽑기공이 가득 찬 아크릴 큐브 (이미지) */
-.gradeBoxScreen{position:absolute;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 54%,var(--pale),transparent 46%)}
+.gradeBoxScreen{--cube-half:min(160px,31vw);position:absolute;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 54%,var(--pale),transparent 46%)}
 .gradeCube{position:relative;width:min(320px,62vw);aspect-ratio:1/1;cursor:pointer;touch-action:pan-y;filter:drop-shadow(0 16px 0 rgba(113,84,75,.16));transition:transform .15s ease}
 .gradeCube:hover{transform:translateY(-5px)}
 .gradeCube:active{transform:translateY(1px)}
@@ -48,18 +50,19 @@
 .cubeLabel strong{font-size:16px;font-weight:1000;color:#fff}
 .cubeLabel small{font-size:11px;font-weight:900;color:#fff;opacity:.85}
 .gradeCube>p{position:absolute;left:50%;bottom:-30px;translate:-50% 0;margin:0;padding:12px 22px;border-radius:22px;background:var(--ink);color:#fffaf1;font-size:14px;font-weight:900;white-space:nowrap;box-shadow:0 5px 0 rgba(113,84,75,.18)}
-.boxArrow{position:absolute;top:50%;width:64px;height:64px;translate:0 -50%;border:5px solid var(--ink);border-radius:50%;background:#fff;color:var(--ink);font-size:42px;line-height:1;box-shadow:0 6px rgba(113,84,75,.2);cursor:pointer}
-.boxArrow.left{left:6%}.boxArrow.right{right:6%}
+.boxArrow{position:absolute;top:50%;box-sizing:border-box;inline-size:58px;block-size:58px;min-width:58px;max-width:58px;min-height:58px;max-height:58px;aspect-ratio:1/1;padding:0;display:grid;place-items:center;translate:0 -50%;border:5px solid var(--ink);border-radius:50%;background:#fff;color:var(--ink);font-size:38px;line-height:1;box-shadow:0 6px rgba(113,84,75,.2);cursor:pointer}
+.boxArrow.left{left:calc(50% - var(--cube-half) - 78px)}.boxArrow.right{right:calc(50% - var(--cube-half) - 78px)}
 .gradeDots{position:absolute;left:50%;bottom:-82px;translate:-50% 0;display:flex;gap:10px}
 .gradeDots i{width:10px;height:10px;border-radius:50%;background:#d9cfc4}
 .gradeDots i.on{width:26px;border-radius:8px;background:var(--accent)}
 @media(max-width:700px){
+  .gradeBoxScreen{--cube-half:34vw}
   .gradeCube{width:68vw}
   .cubeLabel{padding:6px 14px;border-width:3px}
   .cubeLabel strong{font-size:14px}
   .cubeLabel small{font-size:9px}
-  .boxArrow{width:50px;height:50px;border-width:4px;font-size:32px}
-  .boxArrow.left{left:1%}.boxArrow.right{right:1%}
+  .boxArrow{inline-size:48px;block-size:48px;min-width:48px;max-width:48px;min-height:48px;max-height:48px;border-width:4px;font-size:30px}
+  .boxArrow.left{left:max(10px,calc(50% - var(--cube-half) - 58px))}.boxArrow.right{right:max(10px,calc(50% - var(--cube-half) - 58px))}
   .gradeCube>p{bottom:-24px;font-size:12px;padding:9px 16px}
   .gradeDots{bottom:-66px}
 }
