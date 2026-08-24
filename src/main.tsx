@@ -568,7 +568,8 @@ function App() {
     [order, setOrder] = React.useState<School[]>(schools)
   const input = React.useRef<HTMLInputElement>(null),
     finishing = React.useRef(false),
-    completedStrokes = React.useRef(0)
+    completedStrokes = React.useRef(0),
+    currentCorrectStrokes = React.useRef(0)
   const playTypingSound = useTypingSound()
   const online = useOnline()
   const [pending, setPending] = React.useState(0)
@@ -615,6 +616,7 @@ function App() {
     setStation(0)
     setElapsed(0)
     completedStrokes.current = 0
+    currentCorrectStrokes.current = 0
     finishing.current = false
     setStarted(null)
     go('play')
@@ -674,7 +676,10 @@ function App() {
     if (finishing.current) return
     finishing.current = true
     const time = Math.round((Date.now() - (started ?? Date.now())) / 10) / 100
-    const cpm = Math.round(completedStrokes.current / (time / 60))
+    const correctStrokes =
+      completedStrokes.current + currentCorrectStrokes.current
+    const cpm =
+      time > 0 ? Math.round(correctStrokes / (time / 60)) : 0
     setResult({ cpm, time })
     go('result')
     setRanks(
@@ -689,10 +694,19 @@ function App() {
     )
   }
   const submit = (value: string, force = false) => {
+    // 방향키나 Shift가 아니라 실제 문자가 입력됐을 때부터 측정을 시작한다.
+    if (started === null && value.length > 0) setStarted(Date.now())
+
+    // 아직 완성하지 못한 현재 항목도 종료 시점의 최종 타수에 포함한다.
+    currentCorrectStrokes.current = strokesOf(
+      correctPrefix(value, target.name),
+    ).length
+
     if ((!composing || force) && value === target.name) {
       if (input.current) input.current.value = ''
       setTyped('')
       completedStrokes.current += strokesOf(target.name).length
+      currentCorrectStrokes.current = 0
       const finishesAtEnd = format === 'complete' || format === 'sprint'
       const isLast = finishesAtEnd && station === order.length - 1
       if (isLast) void finish()
@@ -704,8 +718,7 @@ function App() {
   const liveCpm =
     elapsed > 1
       ? Math.round(
-          (completedStrokes.current +
-            strokesOf(correctPrefix(typed, target.name)).length) /
+          (completedStrokes.current + currentCorrectStrokes.current) /
             (elapsed / 60),
         )
       : 0
@@ -925,7 +938,6 @@ function App() {
               onChange={(e) => submit(e.target.value)}
               onKeyDown={(e) => {
                 if (!e.repeat) void playTypingSound(e.code)
-                if (started === null) setStarted(Date.now())
                 if (composing) return
                 if (e.key === 'Enter') {
                   e.preventDefault()
