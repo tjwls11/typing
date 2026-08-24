@@ -2,7 +2,14 @@ import { supabase } from './supabase'
 import { readJSON, writeJSON, registerSyncer } from './offline'
 
 export type GradeKey = 'normal' | 'rare' | 'epic' | 'legendary'
-export type BoardItem = { id: number; grade: GradeKey; name: string; stock: number }
+export type BoardItem = {
+  id: number
+  name: string
+  stock: number
+  grades?: GradeKey[]
+  /** 마이그레이션 전 캐시 및 기존 RPC와의 호환용 */
+  grade?: GradeKey
+}
 type PendingDraw = { id: number; grade: GradeKey; name: string }
 export type ClaimResult = { name: string; lastOne: boolean } | null
 
@@ -31,7 +38,8 @@ export function boardCountsFromItems(
 ): Record<string, number> {
   const counts: Record<string, number> = {}
   for (const item of items)
-    counts[item.grade] = (counts[item.grade] ?? 0) + item.stock
+    for (const grade of item.grades ?? (item.grade ? [item.grade] : []))
+      counts[grade] = (counts[grade] ?? 0) + item.stock
   return counts
 }
 
@@ -62,7 +70,11 @@ export async function claimPrize(id: number): Promise<ClaimResult> {
   )
   writePending([
     ...readPending(),
-    { id: item.id, grade: item.grade, name: item.name },
+    {
+      id: item.id,
+      grade: item.grade ?? item.grades?.[0] ?? 'normal',
+      name: item.name,
+    },
   ])
   return { name: item.name, lastOne: remainingStock === 0 }
 }

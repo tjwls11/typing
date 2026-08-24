@@ -84,8 +84,84 @@ const GRADE_POOLS: Record<GradeKey, PrizeKind[]> = {
 
 const eligibleItems = (items: BoardItem[], grade: GradeKey) =>
   items.filter(
-    (item) => item.stock > 0 && GRADE_POOLS[grade].includes(kindOf(item.name)),
+    (item) =>
+      item.stock > 0 &&
+      (item.grades?.includes(grade) ??
+        GRADE_POOLS[grade].includes(kindOf(item.name))),
   )
+
+/* 피그마 상품리스트 카드를 그대로 내보낸 이미지 위에, 각 수량 뱃지 자리에만
+   실시간 재고 숫자를 겹쳐 그린다 (좌표는 피그마 카드 기준 %로 환산) */
+type PrizeRowLayout = {
+  kind: PrizeKind
+  top: number
+  left: number
+  width: number
+  height: number
+  font: number
+}
+const PRIZE_LAYOUTS: Record<
+  GradeKey,
+  { image: string; ratio: string; rows: PrizeRowLayout[] }
+> = {
+  normal: {
+    image: '/assets/prize-list-normal.png?v=4',
+    ratio: '1218 / 1530',
+    rows: [
+      { kind: 'blank', top: 24.12, left: 70.69, width: 23.56, height: 7.97, font: 3.94 },
+      { kind: 'jelly', top: 43.99, left: 70.69, width: 23.56, height: 7.97, font: 3.94 },
+      { kind: 'mentos', top: 63.86, left: 70.69, width: 23.56, height: 7.97, font: 3.94 },
+      { kind: 'candy', top: 83.73, left: 70.69, width: 23.56, height: 7.97, font: 3.94 },
+    ],
+  },
+  rare: {
+    image: '/assets/prize-list-rare.png?v=4',
+    ratio: '1218 / 1905',
+    rows: [
+      { kind: 'jelly', top: 21.73, left: 70.69, width: 23.56, height: 6.4, font: 3.94 },
+      { kind: 'mentos', top: 37.69, left: 70.69, width: 23.56, height: 6.4, font: 3.94 },
+      { kind: 'candy', top: 53.65, left: 70.69, width: 23.56, height: 6.4, font: 3.94 },
+      { kind: 'chocolate', top: 69.61, left: 70.69, width: 23.56, height: 6.4, font: 3.94 },
+      { kind: 'eclipse', top: 85.56, left: 70.69, width: 23.56, height: 6.4, font: 3.94 },
+    ],
+  },
+  epic: {
+    image: '/assets/prize-list-epic.png?v=4',
+    ratio: '1218 / 1905',
+    rows: [
+      { kind: 'clicker', top: 22.83, left: 70.69, width: 23.56, height: 6.4, font: 3.94 },
+      { kind: 'mentos', top: 37.69, left: 70.69, width: 23.56, height: 6.4, font: 3.94 },
+      { kind: 'monster', top: 54.22, left: 70.69, width: 23.56, height: 6.4, font: 3.94 },
+      { kind: 'chocolate', top: 69.61, left: 70.69, width: 23.56, height: 6.4, font: 3.94 },
+      { kind: 'eclipse', top: 85.56, left: 70.69, width: 23.56, height: 6.4, font: 3.94 },
+    ],
+  },
+  legendary: {
+    image: '/assets/prize-list-legendary.png?v=4',
+    ratio: '1218 / 1730',
+    rows: [
+      { kind: 'clicker', top: 26.01, left: 81.94, width: 12.32, height: 4.62, font: 2.63 },
+      { kind: 'stand', top: 44.68, left: 81.94, width: 12.32, height: 4.62, font: 2.63 },
+      { kind: 'fan', top: 64.07, left: 81.94, width: 12.32, height: 4.62, font: 2.63 },
+      { kind: 'battery', top: 83.97, left: 81.94, width: 12.32, height: 4.62, font: 2.63 },
+    ],
+  },
+}
+
+const itemHasGrade = (item: BoardItem, grade: GradeKey) =>
+  item.grades?.includes(grade) ?? item.grade === grade
+
+const stockFor = (items: BoardItem[], grade: GradeKey, kind: PrizeKind) =>
+  items.find((item) => itemHasGrade(item, grade) && kindOf(item.name) === kind)
+    ?.stock ?? 0
+
+/* 꽝은 수량 대신, 그 등급 전체 재고 중 꽝이 차지하는 실제 당첨 확률(%)을 보여준다 */
+const blankRatePercent = (items: BoardItem[], grade: GradeKey) => {
+  const rows = PRIZE_LAYOUTS[grade].rows
+  const total = rows.reduce((sum, row) => sum + stockFor(items, grade, row.kind), 0)
+  if (total <= 0) return 0
+  return Math.round((stockFor(items, grade, 'blank') / total) * 100)
+}
 
 const makeDeck = (items: BoardItem[], grade: GradeKey, salt = 1): Card[] => {
   const result: Card[] = []
@@ -130,7 +206,6 @@ export default function Draw() {
   const [shuffleKey, setShuffleKey] = React.useState(1)
   const [message, setMessage] = React.useState('')
   const [showList, setShowList] = React.useState(false)
-  const [prizeListImgOk, setPrizeListImgOk] = React.useState(true)
   const dragRef = React.useRef<{
     id: number
     startX: number
@@ -633,26 +708,45 @@ export default function Draw() {
             exit={{ opacity: 0 }}
             onClick={() => setShowList(false)}
           >
-            {prizeListImgOk ? (
-              <motion.img
-                className="prizeListImg"
-                src="/assets/prize-list.png"
-                alt="상품 리스트"
-                initial={{ scale: 0.92, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.95, opacity: 0 }}
-                onClick={(e) => e.stopPropagation()}
-                onError={() => setPrizeListImgOk(false)}
-              />
-            ) : (
-              <motion.div
-                className="prizeListImg prizeListImgFallback"
-                initial={{ scale: 0.92, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.95, opacity: 0 }}
-                onClick={(e) => e.stopPropagation()}
-              ></motion.div>
-            )}
+            <motion.div
+              className="prizeListPanel"
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                className="prizeCardFrame"
+                style={{ '--card-ratio': PRIZE_LAYOUTS[grade].ratio } as React.CSSProperties}
+              >
+                <img
+                  className="prizeCardImg"
+                  src={PRIZE_LAYOUTS[grade].image}
+                  alt={`${activeGrade.ko} 상품리스트`}
+                />
+                {PRIZE_LAYOUTS[grade].rows.map((row) => (
+                  <span
+                    key={row.kind}
+                    className="prizeQtyOverlay"
+                    style={{
+                      top: `${row.top}%`,
+                      left: `${row.left}%`,
+                      width: `${row.width}%`,
+                      height: `${row.height}%`,
+                      fontSize: `${row.font}cqw`,
+                    }}
+                  >
+                    {(() => {
+                      if (row.kind === 'blank') {
+                        return `${blankRatePercent(items, grade)}%`
+                      }
+                      const stock = stockFor(items, grade, row.kind)
+                      return stock > 0 ? `${stock}개` : '품절'
+                    })()}
+                  </span>
+                ))}
+              </div>
+            </motion.div>
             <button
               className="prizeListClose"
               onClick={() => setShowList(false)}
