@@ -164,10 +164,10 @@ const blankRatePercent = (items: BoardItem[], grade: GradeKey) => {
 }
 
 const makeDeck = (items: BoardItem[], grade: GradeKey, salt = 1): Card[] => {
-  const tickets: { id: string; itemId: number }[] = []
+  const tickets: { itemId: number }[] = []
   eligibleItems(items, grade).forEach((item) => {
     for (let i = 0; i < item.stock; i += 1) {
-      tickets.push({ id: `${item.id}-${i}`, itemId: item.id })
+      tickets.push({ itemId: item.id })
     }
   })
 
@@ -182,7 +182,8 @@ const makeDeck = (items: BoardItem[], grade: GradeKey, salt = 1): Card[] => {
     const angle = n * 2.3999632297
     const radius = Math.sqrt((index + 1) / 54)
     return {
-      id: ticket.id,
+      // 화면 카드의 식별자는 고정하고 당첨 상품(itemId)만 무작위로 배정한다.
+      id: `${grade}-${index}`,
       itemId: ticket.itemId,
       x: 50 + Math.cos(angle) * radius * 27 + (seeded(n) - 0.5) * 3,
       y: 53 + Math.sin(angle) * radius * 21 + (seeded(n + 31) - 0.5) * 3,

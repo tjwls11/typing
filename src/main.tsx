@@ -667,12 +667,10 @@ function App() {
     return () => removeEventListener('keydown', key)
   }, [screen])
   React.useEffect(() => {
-    if (screen !== 'ranking') return
-    void fetchRanksOnlineFirst().then(setRanks)
-  }, [screen])
-  React.useEffect(() => {
     if (screen !== 'attract' && screen !== 'ranking') return
-    const timer = setInterval(() => location.reload(), 10_000)
+    const refreshRanks = () => void fetchRanksOnlineFirst().then(setRanks)
+    refreshRanks()
+    const timer = setInterval(refreshRanks, 10_000)
     return () => clearInterval(timer)
   }, [screen])
   /* submitRecord는 오프라인이어도 로컬에 바로 반영하고 대기열에 남겨두므로
