@@ -670,6 +670,11 @@ function App() {
     if (screen !== 'ranking') return
     void fetchRanksOnlineFirst().then(setRanks)
   }, [screen])
+  React.useEffect(() => {
+    if (screen !== 'attract' && screen !== 'ranking') return
+    const timer = setInterval(() => location.reload(), 10_000)
+    return () => clearInterval(timer)
+  }, [screen])
   /* submitRecord는 오프라인이어도 로컬에 바로 반영하고 대기열에 남겨두므로
      여기선 실패를 신경 쓸 필요 없이 반환된 최신 순위표를 그대로 쓰면 된다 */
   const finish = async () => {

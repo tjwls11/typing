@@ -164,23 +164,32 @@ const blankRatePercent = (items: BoardItem[], grade: GradeKey) => {
 }
 
 const makeDeck = (items: BoardItem[], grade: GradeKey, salt = 1): Card[] => {
-  const result: Card[] = []
+  const tickets: { id: string; itemId: number }[] = []
   eligibleItems(items, grade).forEach((item) => {
     for (let i = 0; i < item.stock; i += 1) {
-      const n = result.length + salt * 97
-      const angle = n * 2.3999632297
-      const radius = Math.sqrt((result.length + 1) / 54)
-      result.push({
-        id: `${item.id}-${i}`,
-        itemId: item.id,
-        x: 50 + Math.cos(angle) * radius * 27 + (seeded(n) - 0.5) * 3,
-        y: 53 + Math.sin(angle) * radius * 21 + (seeded(n + 31) - 0.5) * 3,
-        rot: (seeded(n + 61) - 0.5) * 84,
-        tone: n % GRADES.length,
-      })
+      tickets.push({ id: `${item.id}-${i}`, itemId: item.id })
     }
   })
-  return result.slice(0, 54)
+
+  // DB 조회 순서가 당첨 결과에 영향을 주지 않도록 전체 재고 카드를 먼저 섞는다.
+  for (let i = tickets.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[tickets[i], tickets[j]] = [tickets[j], tickets[i]]
+  }
+
+  return tickets.slice(0, 54).map((ticket, index) => {
+    const n = index + salt * 97
+    const angle = n * 2.3999632297
+    const radius = Math.sqrt((index + 1) / 54)
+    return {
+      id: ticket.id,
+      itemId: ticket.itemId,
+      x: 50 + Math.cos(angle) * radius * 27 + (seeded(n) - 0.5) * 3,
+      y: 53 + Math.sin(angle) * radius * 21 + (seeded(n + 31) - 0.5) * 3,
+      rot: (seeded(n + 61) - 0.5) * 84,
+      tone: n % GRADES.length,
+    }
+  })
 }
 
 const confetti = Array.from({ length: 46 }, (_, i) => ({
